@@ -9,6 +9,7 @@ import SettingsDashboard from "@/components/SettingsDashboard";
 import { usePyodide } from "@/hooks/usePyodide";
 import { saveQuestSubmission, recordMistake, updateAndGetStreak, getCompletedQuests, getXPData, addXP } from "@/utils/memory";
 import { checkAndUnlockMoments } from "@/utils/moments";
+import { Analytics } from "@vercel/analytics/next"
 
 export default function Home() {
   const DEFAULT_CODE = 'print("Welcome to OhMyPy! ✨")\n\nname = "Coder"\nprint(f"Welcome to your safe space, {name}!")';
@@ -674,7 +675,7 @@ export default function Home() {
             </div>
           )}
         </section>
-
+          <Analytics/>
       </div>
     </main>
   );
