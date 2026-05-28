@@ -158,7 +158,7 @@ export const CHALLENGES = [
 
     type: "blank-canvas",
 
-    title: "The Name Vault",
+    title: "Name Tag",
 
     difficulty: "beginner",
 
@@ -174,14 +174,13 @@ export const CHALLENGES = [
 
     tags: ["variables", "strings", "beginner"],
 
-    objective:
-      "Create a variable called name and store your name inside it.\n\nThen print the variable.",
+    objective: "Create a variable called name and store the name 'Pyaara' inside it. Then print the variable.",
 
     startingCode:
-      "# Store your name here 👀\n",
+      "# Store Pyaara here 👀\n",
 
     expectedOutput:
-      "Somya\n",
+      "Pyaara\n",
 
     hints: [
       "Variables store information.",
@@ -194,7 +193,7 @@ export const CHALLENGES = [
     ],
 
     successMessage:
-      "The Memory Keeper now knows your identity ✨"
+      "Pyaara Khush hua 😼 ✨"
   },
 
   {
