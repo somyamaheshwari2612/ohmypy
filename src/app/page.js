@@ -675,7 +675,7 @@ export default function Home() {
             </div>
           )}
         </section>
-          <Analytics/>
+        <Analytics mode="production" />
       </div>
     </main>
   );
