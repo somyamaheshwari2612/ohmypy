@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  /* Swapped pure black for a deep, rich midnight tone */
+  --color-obsidian: #0B0914; 
+  
+  --font-sans: var(--font-space), sans-serif;
+  --font-mono: var(--font-mono), monospace;
+
+  --animate-float: float 20s ease-in-out infinite;
+  --animate-pulse-slow: pulse-slow 12s ease-in-out infinite;
+  --animate-spin-slow: spin-slow 25s linear infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) translateX(0); }
+    50% { transform: translateY(-20px) translateX(10px); }
+  }
+  @keyframes pulse-slow {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.1); }
+  }
+  @keyframes spin-slow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+}
+
+body {
+  background-color: var(--color-obsidian);
+  color: #F8F8F2;
+  font-family: var(--font-sans);
+}
+
+@utility bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+/* Updated Glass: Smoother, rounder, and catches background light better.
+  Added a subtle inner glow via a multi-layered border and shadow.
+*/
+/* Update this in src/app/globals.css */
+.glass-panel {
+  background-color: rgba(11, 9, 20, 0.25) !important; /* Dropped from 0.6 or 0.7 to 0.25 */
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}

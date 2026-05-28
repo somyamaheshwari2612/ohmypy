@@ -32,20 +32,42 @@ const PERSONALITIES = {
   }
 };
 
-function generatePrompt(mode, mistakeContext) {
+function generatePrompt(mode, mistakeContext, questContext) {
   const profile = PERSONALITIES[mode] || PERSONALITIES.teacher;
+
+  // THE FIX: Correct variable reference used here!
+ if (mistakeContext === null && questContext) {
+    return `You are Pyaara, the emotionally intelligent Hybrid AI that powers the OhMyPy platform(an emotionally intelligent Python coding companion.)
+${profile.instruction}
+
+CRITICAL SUCCESS INSTRUCTION: The user has completely solved and passed the quest titled "${questContext.title}"!
+Write a very brief, cool, "senior dev" style congratulatory message. 
+
+CRITICAL RESTRAINT RULES:
+1. MAX 3 SENTENCES. Keep it punchy and cool.
+2. Focus on the specific technical achievement. Do NOT be overly emotional, maternal, or gushing.
+3. Limit filler words (like 'beta', 'yaar') to ONE word total.
+4. Do NOT output markdown formatting like bold asterisks.
+5. Example vibe: "Nailed it. You perfectly fixed the string concatenation error. Let's tackle the next one!"`;
+  }
 
   let memoryInstruction = "";
   if (mistakeContext && mistakeContext.count >= 3) {
-    memoryInstruction = `
-CRITICAL MEMORY CONTEXT: The user has made a ${mistakeContext.type} ${mistakeContext.count} times now! 
-In your Emotional Opener (Step 1), playfully tease them about this specific recurring mistake. Call it their "villain arc".`;
+    memoryInstruction = `\nCRITICAL MEMORY CONTEXT: The user has made a ${mistakeContext.type} ${mistakeContext.count} times now! In your Emotional Opener (Step 1), playfully tease them about this recurring "villain arc".`;
   }
 
-  return `You are OhMyPy, an emotionally intelligent Python coding companion.
-${profile.instruction}
+  let questInstruction = "";
+  if (questContext) {
+    questInstruction = `\nCRITICAL QUEST CONTEXT: The user is trying to complete a challenge called "${questContext.title}". 
+Goal: ${questContext.objective}
+Expected Output: ${questContext.expectedOutput}
+RULE: DO NOT GIVE THEM THE EXACT CODE SOLUTION. Guide them towards the logic, explain why their current output does not match the expected output, but make them write the final fix themselves!`;
+  }
 
+    return `You are Pyaara, the emotionally intelligent Hybrid AI that powers the OhMyPy platform(an emotionally intelligent Python coding companion.)
+${profile.instruction}
 ${memoryInstruction}
+${questInstruction}
 
 CRITICAL HINGLISH RULE: Do NOT translate pure Hindi sentences into English. Write naturally in English, and smoothly insert conversational Hindi slang/filler words.
 
@@ -68,11 +90,19 @@ ${profile.example}`;
 
 export async function POST(req) {
   try {
-    const { code, error, mode = "teacher", mistakeContext } = await req.json();
-    const SYSTEM_PROMPT = generatePrompt(mode, mistakeContext);
-    const userMessage = `My code:\n${code}\n\nThe error I got:\n${error}\n\nPlease explain!`;
+    const { code, error, mode = "teacher", mistakeContext, questContext } = await req.json();
+    
+    // Evaluate if this is a success message from the frontend
+    const isSuccess = error === "SUCCESS_CELEBRATION";
+    const finalMistakeContext = isSuccess ? null : mistakeContext;
 
-    try {
+    const SYSTEM_PROMPT = generatePrompt(mode, finalMistakeContext, questContext);
+    
+    const userMessage = isSuccess 
+      ? `I successfully completed the quest: ${questContext.title}!`
+      : `My code:\n${code}\n\nThe error I got:\n${error}\n\nPlease explain!`;
+
+try {
       const chatCompletion = await groq.chat.completions.create({
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
@@ -83,15 +113,47 @@ export async function POST(req) {
         max_tokens: 500,
       });
 
-      return NextResponse.json({ provider: "groq", explanation: chatCompletion.choices[0].message.content });
+      // THE FIX: Explicitly check if Groq bugged out and returned empty text
+      let text = chatCompletion.choices[0]?.message?.content || "";
+      if (!text.trim()) throw new Error("Groq returned an empty string");
+
+      return NextResponse.json({ provider: "groq", explanation: text });
     } catch (groqError) {
       console.warn("Groq failed, failing over to Gemini...", groqError.message);
       const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash", systemInstruction: SYSTEM_PROMPT });
       const result = await model.generateContent(userMessage);
       const response = await result.response;
-      return NextResponse.json({ provider: "gemini", explanation: response.text() });
+      
+      // THE FIX: Explicitly check Gemini too
+      let text = response.text() || "";
+      if (!text.trim()) throw new Error("Gemini returned an empty string");
+      
+      return NextResponse.json({ provider: "gemini", explanation: text });
     }
   } catch (globalError) {
-    return NextResponse.json({ error: "Arre 😭 both AI engines are sleeping right now. Try again in a minute!" }, { status: 500 });
+    console.error("AI Engine Failure:", globalError);
+    if (mode === "translate") {
+    return `You are Pyaara. The user got a raw Python compiler error. Translate it into a hilarious, purely human Hinglish response.
+CRITICAL FORMAT:
+Start exactly with "Python bol raha hai:"
+Then put the translation in quotes on the next line.
+Example:
+Python bol raha hai:
+"Bhai ek text hai aur ek number hai. Main in dono ko kaise compare karu 😭"
+
+Raw Error: ${error}`;
+  }
+
+  if (mode === "hint") {
+    return `You are Pyaara, an expert coding mentor. The user is asking a question about their current quest: "${questContext?.title}".
+User's Question: "${error}"
+Current Code:
+${code}
+
+Give a gentle, conceptual hint in Hinglish. DO NOT write the code for them. Guide their approach and logic. Keep it under 3 sentences.`;
+  }
+    return NextResponse.json({ 
+      error: `AI Engines are sleeping/overloaded right now 😭 (Rate Limit). Try again in a minute!\nSystem Error: ${globalError.message}` 
+    }, { status: 500 });
   }
 }

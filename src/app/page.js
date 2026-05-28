@@ -3,87 +3,432 @@
 import { useState, useEffect, useRef } from "react";
 import InteractiveBackground from "@/components/InteractiveBackground";
 import CodeEditor from "@/components/CodeEditor";
+import QuestsDashboard from "@/components/QuestsDashboard";
+import MomentsDashboard from "@/components/MomentsDashboard";
+import SettingsDashboard from "@/components/SettingsDashboard";
 import { usePyodide } from "@/hooks/usePyodide";
-import { getMistakeHistory, recordMistake } from "@/utils/memory";
+import { saveQuestSubmission, recordMistake, updateAndGetStreak, getCompletedQuests, getXPData, addXP } from "@/utils/memory";
+import { checkAndUnlockMoments } from "@/utils/moments";
 
 export default function Home() {
-  const [code, setCode] = useState('print("Welcome to OhMyPy! ✨")\n\nname = "Coder"\nprint(f"Welcome to your safe space, {name}!")');
+  const DEFAULT_CODE = 'print("Welcome to OhMyPy! ✨")\n\nname = "Coder"\nprint(f"Welcome to your safe space, {name}!")';
+  const [code, setCode] = useState(DEFAULT_CODE);
   const [outputHistory, setOutputHistory] = useState([]);
   const [mode, setMode] = useState("teacher");
   const [currentView, setCurrentView] = useState("playground");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeQuest, setActiveQuest] = useState(null);
   
-  const { runCode, isReady, isRunning } = usePyodide();
-  const lastCheckedCode = useRef("");
+  const [isWaitingForInput, setIsWaitingForInput] = useState(false);
+  const [livePromptVal, setLivePromptVal] = useState("");
+  const sharedBufferRef = useRef(null);
 
+  const [mcqStatus, setMcqStatus] = useState("idle"); 
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [achievementPopup, setAchievementPopup] = useState(null);
+  const [editorFontSize, setEditorFontSize] = useState(14);
+  const [streak, setStreak] = useState(0); 
+  const [xpData, setXpData] = useState({ xp: 0, level: 1 });
+
+  // CHATBOT STATE
+  const [hintQuery, setHintQuery] = useState("");
+
+  const { runCode, isReady, isRunning, pyodideWorker } = usePyodide();
+  const lastCheckedCode = useRef("");
+  const isAskingAIRef = useRef(false);
+
+  // ==========================================
+  // NAVIGATION HELPERS
+  // ==========================================
+  const resetPlaygroundState = () => {
+    setMcqStatus("idle");
+    setHintQuery("");
+  };
+
+  const navigateToPlayground = () => {
+    if (activeQuest) {
+      setActiveQuest(null);
+      resetPlaygroundState();
+      setCode(localStorage.getItem("ohmypy_playground_cache") || DEFAULT_CODE);
+    }
+    setCurrentView("playground");
+    setIsSidebarOpen(false);
+  };
+
+  const navigateToQuests = () => {
+    if (activeQuest) {
+      setActiveQuest(null);
+      resetPlaygroundState();
+      setCode(localStorage.getItem("ohmypy_playground_cache") || DEFAULT_CODE);
+    }
+    setCurrentView("quests");
+    setIsSidebarOpen(false);
+  };
+
+  const navigateToMoments = () => {
+    if (activeQuest) {
+      setActiveQuest(null);
+      resetPlaygroundState();
+      setCode(localStorage.getItem("ohmypy_playground_cache") || DEFAULT_CODE);
+    }
+    setCurrentView("moments");
+    setIsSidebarOpen(false);
+  };
+
+  const navigateToSettings = () => {
+    if (activeQuest) {
+      setActiveQuest(null);
+      resetPlaygroundState();
+      setCode(localStorage.getItem("ohmypy_playground_cache") || DEFAULT_CODE);
+    }
+    setCurrentView("settings");
+    setIsSidebarOpen(false);
+  };
+
+  // ==========================================
+  // LIFECYCLE & CACHING
+  // ==========================================
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedCode = localStorage.getItem("ohmypy_playground_cache");
+      if (savedCode) setCode(savedCode);
+
+      const savedFontSize = localStorage.getItem("ohmypy_font_size");
+      if (savedFontSize) setEditorFontSize(parseInt(savedFontSize, 10));
+
+      setStreak(updateAndGetStreak());
+      setXpData(getXPData());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.SharedArrayBuffer) {
+        sharedBufferRef.current = new SharedArrayBuffer(1024);
+      } else {
+        sharedBufferRef.current = null;
+      }
+    }
+  }, []);
+
+  const handleResetPlayground = () => {
+    if (window.confirm("Are you sure you want to clear your scratchpad?")) {
+      localStorage.removeItem("ohmypy_playground_cache");
+      setCode(DEFAULT_CODE);
+      addOutput("Playground reset to default! 🧹");
+    }
+  };
+
+  const handleFontSizeChange = (newSize) => {
+    setEditorFontSize(newSize);
+    localStorage.setItem("ohmypy_font_size", newSize);
+  };
+
+  // ==========================================
+  // OUTPUT HELPERS
+  // ==========================================
   const addOutput = (newText) => {
     setOutputHistory((prev) => {
-      const updatedHistory = [...prev, { id: Date.now(), text: newText }];
+      const updatedHistory = [...prev, { id: Date.now() + Math.random(), text: newText }];
       return updatedHistory.slice(-3); 
     });
   };
 
-  const askOhMyPyForHelp = async (brokenCode, rawError) => {
-    addOutput("Arre 😭 I see a little mistake. Let me figure this out... ✨");
+  const addFinalAIOutput = (newText) => {
+    setOutputHistory((prev) => {
+      const filtered = prev.filter(msg => !msg.text.includes("let me figure this out") && !msg.text.includes("reading the error"));
+      const updatedHistory = [...filtered, { id: Date.now() + Math.random(), text: newText }];
+      return updatedHistory.slice(-3);
+    });
+  };
 
+  const cleanPythonError = (rawError) => {
+    if (!rawError) return "";
+    const marker = 'File "main.py"';
+    if (rawError.includes(marker)) {
+      return rawError.substring(rawError.indexOf(marker));
+    }
+    return rawError; 
+  };
+
+  const evaluateMoments = () => {
+    const newMoment = checkAndUnlockMoments();
+    if (newMoment) {
+      setAchievementPopup(newMoment);
+      try {
+        const chime = new Audio("https://actions.google.com/sounds/v1/cartoon/magic_chime_chord.ogg");
+        chime.volume = 0.5; 
+        chime.play().catch(e => console.warn("Audio blocked", e));
+      } catch (e) {}
+      setTimeout(() => setAchievementPopup(null), 6000); 
+    }
+  };
+
+  // ==========================================
+  // EXECUTION & PYAARA LOGIC
+  // ==========================================
+  const askOhMyPyForHelp = async (brokenCode, rawMessage, questData = null, explicitMode = null) => {
+    if (isAskingAIRef.current) return;
+    isAskingAIRef.current = true;
+    
+    addOutput("Arre 😭 let me figure this out... ✨");
+    
     try {
-      const mistakeData = recordMistake(rawError);
+      let mistakeData = null;
+      if (!explicitMode) {
+        mistakeData = recordMistake(rawMessage);
+      }
       
       const aiResponse = await fetch("/api/ohmypy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: brokenCode, error: rawError, mode: mode, mistakeContext: mistakeData })
+        body: JSON.stringify({ 
+          code: brokenCode, 
+          error: rawMessage, 
+          mode: explicitMode || mode, 
+          mistakeContext: mistakeData, 
+          questContext: questData 
+        })
       });
-
       const aiData = await aiResponse.json();
-
+      
       if (aiData.error) {
-        addOutput(`Oops, my AI brain is sleeping 😭: ${aiData.error}\n\nHere is the raw error:\n${rawError}`);
+        addFinalAIOutput(`❌ AI Error: ${aiData.error}\n\nRaw Output:\n${cleanPythonError(rawMessage)}`);
+      } else if (!aiData.explanation) {
+        addFinalAIOutput(`Arre 😭 Pyaara's brain got confused.\n\nRaw Output:\n${cleanPythonError(rawMessage)}`);
       } else {
-        addOutput(aiData.explanation);
+        addFinalAIOutput(aiData.explanation);
       }
+
+      evaluateMoments();
     } catch (fetchError) {
-      addOutput(`Network issue 😭 I couldn't reach the backend.\n\nRaw Error:\n${rawError}`);
+      addFinalAIOutput(`Network issue 😭 couldn't reach Pyaara.\n\nRaw Output:\n${cleanPythonError(rawMessage)}`);
+    } finally {
+      isAskingAIRef.current = false;
     }
+  };
+
+  const handleAskHint = async () => {
+    if (!hintQuery.trim()) return;
+    addOutput(`> You: ${hintQuery}`);
+    await askOhMyPyForHelp(code, hintQuery, activeQuest, "hint");
+    setHintQuery("");
+  };
+
+  const handleMcqSelect = async (option) => {
+    setSelectedOption(option);
+    if (option === activeQuest.correctOption) {
+      setMcqStatus("correct");
+      
+      const isFirstTime = !getCompletedQuests()[activeQuest.id];
+      saveQuestSubmission(activeQuest.id, option);
+      
+      if (isFirstTime) {
+        const xpResult = addXP(activeQuest.xpReward || 10);
+        setXpData({ xp: xpResult.xp, level: xpResult.level });
+        if (xpResult.leveledUp) {
+          setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
+        }
+      }
+      
+      evaluateMoments();
+      addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
+    } else {
+      setMcqStatus("incorrect");
+    }
+  };
+
+  const handleMcqReset = () => {
+    setMcqStatus("idle");
+    setSelectedOption(null);
+  };
+
+  const handleSendTerminalInput = () => {
+    if (!sharedBufferRef.current || !livePromptVal) return;
+    const ia = new Int32Array(sharedBufferRef.current);
+    for (let i = 0; i < livePromptVal.length; i++) {
+      ia[i + 1] = livePromptVal.charCodeAt(i);
+    }
+    ia[livePromptVal.length + 1] = 0; 
+    Atomics.store(ia, 0, 1);
+    Atomics.notify(ia, 0, 1);
+    addOutput(`> Input typed: ${livePromptVal}`);
+    setLivePromptVal("");
+    setIsWaitingForInput(false);
   };
 
   const handleRunCode = async () => {
     if (!isReady) return;
-    addOutput("Running locally in your browser... ⏳");
-    const result = await runCode(code, false); 
-    if (result.error) {
-      await askOhMyPyForHelp(code, result.error);
-    } else {
-      addOutput(result.output || "✨ Code ran successfully, but printed nothing.");
+    addOutput("Running execution stack... ⏳");
+
+    if (!sharedBufferRef.current) {
+      const result = await runCode(code, false, ""); 
+      
+      if (activeQuest) {
+        if (result.error && result.error.trim() !== "") {
+          await askOhMyPyForHelp(code, result.error, activeQuest);
+        } else {
+          const actualOutput = (result.output || "").trim();
+          const expectedOutput = (activeQuest.expectedOutput || "").trim();
+          if (actualOutput === expectedOutput) {
+            
+            const isFirstTime = !getCompletedQuests()[activeQuest.id];
+            saveQuestSubmission(activeQuest.id, code);
+            
+            if (isFirstTime) {
+              const xpResult = addXP(activeQuest.xpReward || 10);
+              setXpData({ xp: xpResult.xp, level: xpResult.level });
+              if (xpResult.leveledUp) {
+                setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
+              }
+            }
+            
+            evaluateMoments(); 
+            addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
+            
+          } else {
+            const mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
+            await askOhMyPyForHelp(code, mismatchError, activeQuest);
+          }
+        }
+      } else {
+        if (result.error && result.error.trim() !== "") {
+          addOutput(cleanPythonError(result.error));
+        } else {
+          addOutput(result.output || "✨ Code executed successfully with zero output returns.");
+        }
+      }
+      return; 
     }
+
+    new Int32Array(sharedBufferRef.current).fill(0);
+    const worker = pyodideWorker; 
+    if (!worker) return;
+    const messageId = Date.now();
+    
+    // Declare performance event handler prior to asynchronous timer instantiation
+    const handleWorkerResponse = async (e) => {
+      if (e.data.id === messageId) {
+        if (e.data.status === "WAITING_FOR_INPUT") {
+          clearTimeout(timeoutId); // Pause loop trap logic while awaiting CLI entry
+          setIsWaitingForInput(true);
+          addOutput("⚠️ Python is waiting for input! Provide a value in the command field below.");
+          return;
+        }
+
+        if (e.data.status === "COMPLETE") {
+          clearTimeout(timeoutId); // Execution stack completed smoothly; disarm the safety hook
+          worker.removeEventListener("message", handleWorkerResponse);
+          const result = e.data;
+
+          if (activeQuest) {
+            if (result.error && result.error.trim() !== "") {
+              await askOhMyPyForHelp(code, result.error, activeQuest);
+            } else {
+              const actualOutput = (result.results || "").trim();
+              const expectedOutput = (activeQuest.expectedOutput || "").trim();
+              if (actualOutput === expectedOutput) {
+                
+                const isFirstTime = !getCompletedQuests()[activeQuest.id];
+                saveQuestSubmission(activeQuest.id, code);
+                
+                if (isFirstTime) {
+                  const xpResult = addXP(activeQuest.xpReward || 10);
+                  setXpData({ xp: xpResult.xp, level: xpResult.level });
+                  if (xpResult.leveledUp) {
+                    setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
+                  }
+                }
+                
+                evaluateMoments();
+                addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
+                
+              } else {
+                const mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
+                await askOhMyPyForHelp(code, mismatchError, activeQuest);
+              }
+            }
+          } else {
+            if (result.error && result.error.trim() !== "") {
+              addOutput(cleanPythonError(result.error));
+            } else {
+              addOutput(result.results || "✨ Code executed successfully with zero output returns.");
+            }
+          }
+        }
+      }
+    };
+
+    // INFINITE LOOP TRAP (4 seconds max execution time)
+    const timeoutId = setTimeout(async () => {
+      worker.removeEventListener("message", handleWorkerResponse);
+      const loopError = "TimeoutError: Infinite loop detected! Your code took too long to run and froze the engine. Check your 'while' loops for a missing break or increment!";
+      
+      if (activeQuest) {
+        await askOhMyPyForHelp(code, loopError, activeQuest);
+      } else {
+        addOutput(cleanPythonError(loopError));
+      }
+    }, 4000);
+    
+    worker.addEventListener("message", handleWorkerResponse);
+    worker.postMessage({ id: messageId, pythonCode: code, isCheckOnly: false, sharedBuffer: sharedBufferRef.current });
   };
 
   useEffect(() => {
-    if (!isReady || !code.trim()) return;
+    if (currentView === "playground" && !activeQuest && code) {
+      localStorage.setItem("ohmypy_playground_cache", code);
+    }
+  }, [code, currentView, activeQuest]);
+
+  useEffect(() => {
+    if (!isReady || !code.trim() || currentView !== "playground" || activeQuest?.type === "predict-output") return;
     if (code === lastCheckedCode.current) return;
 
     const debounceTimer = setTimeout(async () => {
-      lastCheckedCode.current = code; 
-      const result = await runCode(code, true); 
-      if (result.error) {
-         await askOhMyPyForHelp(code, result.error);
+      if (isRunning || isAskingAIRef.current) return; 
+      
+      lastCheckedCode.current = code;
+      const result = await runCode(code, true, ""); 
+      if (result.error && result.error.trim() !== "") {
+         addOutput(cleanPythonError(result.error));
       }
-    }, 7000); // 7 SECONDS THINKING TIME
+    }, 12000); 
 
     return () => clearTimeout(debounceTimer);
-  }, [code, isReady, mode]);
+  }, [code, isReady, currentView, activeQuest, isRunning]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-obsidian flex flex-col p-4 md:p-6 gap-4">
+    <main className="relative h-[100dvh] w-screen overflow-hidden bg-obsidian flex flex-col p-4 md:p-6 gap-4">
       
-      {/* Background Layers */}
-      <div className="absolute inset-0 bg-grid-pattern z-0" />
-      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-fuchsia-600/20 blur-[120px] rounded-full animate-pulse-slow z-0" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-500/20 blur-[120px] rounded-full animate-pulse-slow z-0" style={{ animationDelay: '3s' }} />
-      <div className="absolute top-[30%] left-[30%] w-[40vw] h-[40vw] bg-violet-600/15 blur-[150px] rounded-full animate-pulse-slow z-0" style={{ animationDelay: '6s' }} />
+      <div className="absolute inset-0 bg-grid-pattern z-0 pointer-events-none" />
+      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-fuchsia-600/20 blur-[120px] rounded-full animate-pulse-slow z-0 pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-500/20 blur-[120px] rounded-full animate-pulse-slow z-0 pointer-events-none" style={{ animationDelay: '3s' }} />
+      <div className="absolute top-[30%] left-[30%] w-[40vw] h-[40vw] bg-violet-600/15 blur-[150px] rounded-full animate-pulse-slow z-0 pointer-events-none" style={{ animationDelay: '6s' }} />
       <InteractiveBackground />
 
-      {/* Sidebar Navigation */}
+      {/* ACHIEVEMENT POPUP WITH DYNAMIC RARITY GLOW */}
+      {achievementPopup && (
+        <div className={`fixed bottom-10 right-10 z-[100] bg-black/90 backdrop-blur-xl border p-6 rounded-2xl animate-slide-up flex gap-5 items-center max-w-sm transition-all duration-500
+          ${achievementPopup.rarity === 'legendary' ? 'border-amber-500/50 shadow-[0_0_40px_rgba(251,191,36,0.3)]' : 
+            achievementPopup.rarity === 'rare' ? 'border-cyan-500/50 shadow-[0_0_40px_rgba(34,211,238,0.3)]' : 
+            'border-fuchsia-500/50 shadow-[0_0_40px_rgba(217,70,239,0.3)]'}`}
+        >
+          <div className="text-5xl drop-shadow-md animate-bounce">{achievementPopup.icon || "🌟"}</div>
+          <div className="flex-1">
+            <div className={`text-[10px] font-bold uppercase tracking-widest mb-1 flex items-center gap-1
+              ${achievementPopup.rarity === 'legendary' ? 'text-amber-400' : 
+                achievementPopup.rarity === 'rare' ? 'text-cyan-400' : 'text-fuchsia-400'}`}
+            >
+              <span>✨</span> {achievementPopup.rarity ? `${achievementPopup.rarity} MOMENT UNLOCKED` : 'LEVEL UP'}
+            </div>
+            <h4 className="text-white font-bold text-lg leading-tight">{achievementPopup.title}</h4>
+            <p className="text-white/70 text-sm mt-1 leading-snug">{achievementPopup.description}</p>
+          </div>
+          <button onClick={() => setAchievementPopup(null)} className="absolute top-3 right-4 text-white/30 hover:text-white">✕</button>
+        </div>
+      )}
+
       {isSidebarOpen && (
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity" onClick={() => setIsSidebarOpen(false)} />
       )}
@@ -92,22 +437,24 @@ export default function Home() {
           <h2 className="text-xl font-bold text-white tracking-tight">Menu</h2>
           <button onClick={() => setIsSidebarOpen(false)} className="text-white/50 hover:text-white text-xl font-bold">×</button>
         </div>
-        <nav className="flex flex-col gap-2">
-          <button onClick={() => { setCurrentView("playground"); setIsSidebarOpen(false); }} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "playground" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>💻 Coding Playground</button>
-          <button onClick={() => { setCurrentView("quests"); setIsSidebarOpen(false); }} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "quests" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🎯 Daily Quests</button>
-          <button className="text-left px-4 py-3 rounded-xl text-white/40 hover:bg-white/5 hover:text-white/80 transition-colors mt-auto">⚙️ Settings</button>
+        <nav className="flex flex-col gap-2 h-full">
+          <button onClick={navigateToPlayground} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "playground" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>💻 Coding Playground</button>
+          <button onClick={navigateToQuests} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "quests" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🎯 Daily Quests</button>
+          <button onClick={navigateToMoments} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "moments" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🏆 OhMyPy Moments</button>
+          <button onClick={navigateToSettings} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "settings" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>⚙️ Settings</button>
+          
+          <div className="mt-auto pt-6 border-t border-white/5 flex flex-col items-center justify-center gap-1 opacity-50 hover:opacity-100 transition-opacity">
+            <span className="text-[9px] uppercase tracking-widest text-white/50 font-bold">Powered by</span>
+            <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400">Pyaara 😼</span>
+          </div>
         </nav>
       </div>
 
-      {/* Header Bar */}
-      <header className="glass-panel relative z-10 w-full h-16 shrink-0 flex items-center justify-between px-6 rounded-2xl">
-        <div className="flex items-center gap-4">
+      <header className="glass-panel relative z-10 w-full h-16 shrink-0 flex items-center justify-between px-4 lg:px-6 rounded-2xl gap-4">
+        
+        <div className="flex items-center gap-4 shrink-0">
           <button onClick={() => setIsSidebarOpen(true)} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-white/70 hover:text-white">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           </button>
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500/30 to-cyan-500/30 border border-white/20 flex items-center justify-center">
             <span className="font-mono text-sm font-bold text-white">{"{ }"}</span>
@@ -115,13 +462,31 @@ export default function Home() {
           <h1 className="text-xl font-bold tracking-tight text-white hidden sm:block">OhMyPy</h1>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
-            <div className={`w-2 h-2 rounded-full ${isReady ? 'bg-cyan-400 animate-pulse' : 'bg-fuchsia-500 animate-bounce'}`} />
-            <span className="text-xs font-mono text-white/50">{isReady ? "Engine Ready" : "Booting..."}</span>
+        <div className="hidden lg:flex flex-1 justify-center min-w-0">
+          <div className="flex items-center bg-white/5 border border-white/10 p-1 rounded-full shadow-inner">
+            <button onClick={navigateToPlayground} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap ${currentView === "playground" ? "bg-white/20 text-white shadow-md" : "text-white/50 hover:text-white/80"}`}>Playground</button>
+            <button onClick={navigateToQuests} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap ${currentView === "quests" ? "bg-white/20 text-white shadow-md" : "text-white/50 hover:text-white/80"}`}>Quests 🎯</button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 md:gap-4 shrink-0">
+          
+          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 shadow-inner">
+            <span className="text-sm">🔥</span>
+            <span className="text-xs font-bold font-mono text-orange-400">{streak}</span>
           </div>
 
-          <div className="relative hidden md:block">
+          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 shadow-inner">
+            <span className="text-sm">⭐</span>
+            <span className="text-xs font-bold font-mono text-violet-400">Lvl {xpData?.level || 1}</span>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
+            <div className={`w-2 h-2 rounded-full ${isReady ? 'bg-cyan-400 animate-pulse' : 'bg-fuchsia-500 animate-bounce'}`} />
+            <span className="text-xs font-mono text-white/50">{isReady ? "Ready" : "Booting..."}</span>
+          </div>
+
+          <div className="relative hidden lg:block">
             <select value={mode} onChange={(e) => setMode(e.target.value)} className="appearance-none bg-white/10 hover:bg-white/15 transition-colors border border-white/20 text-white text-sm font-medium py-1.5 pl-4 pr-8 rounded-full outline-none focus:ring-2 focus:ring-fuchsia-500/50 cursor-pointer">
               <option value="teacher" className="bg-[#0B0914] text-white">👨‍🏫 Teacher</option>
               <option value="chill" className="bg-[#0B0914] text-white">😎 Chill</option>
@@ -133,56 +498,176 @@ export default function Home() {
             <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/50 text-xs">▼</div>
           </div>
 
-          <button onClick={handleRunCode} disabled={!isReady || isRunning || currentView !== "playground"} className={`transition-all duration-300 px-5 py-1.5 rounded-full text-sm font-bold text-white border border-white/20 ${(!isReady || isRunning || currentView !== "playground") ? 'bg-white/5 opacity-50 cursor-not-allowed' : 'bg-white/10 hover:bg-white/20 hover:border-white/40'}`}>
+          <button onClick={handleRunCode} disabled={!isReady || isRunning || currentView !== "playground" || activeQuest?.type === "predict-output"} className={`transition-all duration-300 px-5 py-1.5 rounded-full text-sm font-bold text-white border border-white/20 whitespace-nowrap ${(!isReady || isRunning || currentView !== "playground" || activeQuest?.type === "predict-output") ? 'bg-white/5 opacity-50 cursor-not-allowed' : 'bg-white/10 hover:bg-white/20 hover:border-white/40'}`}>
             {isRunning ? "Running..." : "Run Code ▶"}
           </button>
         </div>
       </header>
 
-      {/* Main Workspace */}
       <div className="relative z-10 flex-1 w-full flex flex-col lg:flex-row gap-4 overflow-hidden">
         
-        {/* Left Panel */}
         <section className="glass-panel flex-[3] flex flex-col rounded-3xl overflow-hidden relative group">
-          <div className="h-10 border-b border-white/5 flex items-center px-4 bg-white/[0.02]">
-            <span className="text-xs font-mono text-white/40">main.py</span>
+          <div className="h-10 border-b border-white/5 flex items-center justify-between px-4 bg-white/[0.02]">
+            <div className="flex items-center gap-2">
+              {activeQuest && (
+                <button onClick={navigateToQuests} className="text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors bg-white/5 px-2 py-0.5 rounded">
+                  ← Back to Quests
+                </button>
+              )}
+              <span className="text-xs font-mono text-white/40 flex items-center gap-3">
+                {currentView === "playground" ? (activeQuest ? `quest_${activeQuest.id}.py` : "main.py") : currentView === "quests" ? "quest_board.py" : currentView === "moments" ? "trophy_room.py" : "settings.py"}
+                
+                {(currentView === "playground" && !activeQuest) && (
+                  <button onClick={handleResetPlayground} title="Reset Playground" className="text-white/20 hover:text-red-400 transition-colors p-1 rounded hover:bg-white/5">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                  </button>
+                )}
+              </span>
+            </div>
+            
+            {(currentView === "playground" && activeQuest) && (
+              <button onClick={navigateToPlayground} className="text-[10px] uppercase tracking-wider font-bold text-red-400/60 hover:text-red-400 transition-colors px-2 py-1 rounded bg-white/5 hover:bg-white/10">
+                Exit to Normal Editor
+              </button>
+            )}
           </div>
-          <div className="flex-1 w-full relative">
+          
+          <div className="flex-1 w-full relative flex flex-col overflow-y-auto max-h-[calc(100vh-120px)] custom-scrollbar">
             {currentView === "playground" ? (
-              <CodeEditor value={code} onChange={(newCode) => setCode(newCode || "")} />
+              <>
+                {activeQuest && (
+                  <div className="bg-fuchsia-900/30 border-b border-fuchsia-500/20 p-4 px-6 flex flex-col gap-1 shrink-0">
+                    <span className="text-[10px] uppercase tracking-wider text-fuchsia-300 font-bold">Objective</span>
+                    <span className="text-[18px] text-white/90 font-medium leading-relaxed">{activeQuest.objective}</span>
+                    
+                    {activeQuest && !activeQuest.isVerified && (
+                      <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex flex-col gap-1">
+                        <span className="text-md uppercase tracking-widest text-red-400 font-bold flex items-center gap-1">
+                          <span>⚠️</span> BETA FEATURE: SANITY WARNING
+                        </span>
+                        <span className="text-md text-red-200/70 italic leading-relaxed">
+                          Pyaara is an AI in the testing phase and is highly prone to mistakes, hallucinations, and pedantic formatting rules (like failing you over a single space). If this quest doesn't make sense, skip it before you lose your sanity!
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex-1 w-full relative flex flex-col">
+                  {activeQuest && activeQuest.type === "predict-output" ? (
+                    <div className="p-8 flex flex-col gap-6 max-w-xl mx-auto mt-4">
+                      <div className="p-6 rounded-2xl bg-black/40 border border-white/10 font-mono text-sm text-amber-200 whitespace-pre-wrap leading-relaxed shadow-inner">
+                        {activeQuest.startingCode}
+                      </div>
+
+                      {mcqStatus === "idle" && (
+                        <div className="grid grid-cols-2 gap-4">
+                          {activeQuest.options?.map((opt) => (
+                            <button key={opt} onClick={() => handleMcqSelect(opt)} className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-fuchsia-500/50 hover:shadow-[0_0_15px_rgba(217,70,239,0.2)] transition-all text-white font-mono text-lg font-bold shadow-lg">
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {mcqStatus === "correct" && (
+                        <div className="p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center shadow-lg">
+                          <h3 className="text-xl font-bold text-emerald-400 mb-3">🎉 Nailed it!</h3>
+                          <p className="text-emerald-100/90 text-sm mb-6 leading-relaxed">{activeQuest.explanation}</p>
+                          <button onClick={navigateToQuests} className="px-6 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl transition-all text-sm">Back to Quests 🎯</button>
+                        </div>
+                      )}
+
+                      {mcqStatus === "incorrect" && (
+                        <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/30 text-center shadow-lg flex flex-col items-center gap-4">
+                          <h3 className="text-xl font-bold text-red-400">Oops! Not quite.</h3>
+                          <p className="text-red-200/80 text-sm">You selected: <span className="font-mono font-bold text-red-300">{selectedOption}</span></p>
+                          <button onClick={handleMcqReset} className="px-6 py-2.5 bg-white/5 hover:bg-white/10 border border-white/20 text-white font-bold rounded-xl transition-all text-sm">Try Again ↻</button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex-1 w-full relative">
+                        <CodeEditor value={code} onChange={(newCode) => setCode(newCode || "")} fontSize={editorFontSize} />
+                      </div>
+                      
+                      {isWaitingForInput && (
+                        <div className="h-16 shrink-0 border-t border-fuchsia-500/30 bg-fuchsia-950/20 p-3 px-6 flex items-center gap-4 animate-pulse-slow">
+                          <div className="text-xs font-mono text-fuchsia-300 uppercase tracking-widest font-bold">Input Required:</div>
+                          <input 
+                            type="text" value={livePromptVal} onChange={(e) => setLivePromptVal(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSendTerminalInput()}
+                            placeholder="Type input data value here and hit Enter..."
+                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-1.5 text-white font-mono text-sm outline-none focus:border-fuchsia-400 transition-colors"
+                            autoFocus
+                          />
+                          <button onClick={handleSendTerminalInput} className="px-4 py-1.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs rounded-xl transition-colors">Send ⏎</button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </>
+            ) : currentView === "quests" ? (
+              <QuestsDashboard onStartQuest={(quest) => {
+                setActiveQuest(quest);
+                setCode(quest.startingCode);
+                setMcqStatus("idle");
+                setOutputHistory([]);
+                setCurrentView("playground");
+                addOutput(`Quest Loaded: ${quest.title}`);
+              }} />
+            ) : currentView === "moments" ? (
+              <MomentsDashboard />
             ) : (
-              <div className="flex items-center justify-center h-full text-white/50 font-mono">Quests UI coming soon! 🎯</div>
+              <SettingsDashboard fontSize={editorFontSize} onFontSizeChange={handleFontSizeChange} />
             )}
           </div>
         </section>
 
-        {/* Right Panel */}
+        {/* Right Side: Rolling AI Outputs */}
         <section className="glass-panel flex-[2] flex flex-col rounded-3xl overflow-hidden relative">
           <div className="h-10 border-b border-white/5 flex items-center justify-between px-4 bg-white/[0.02]">
-            <div className="flex items-center gap-4">
-              <span className="text-xs font-mono text-white/80">Output History</span>
-            </div>
+            <span className="text-xs font-mono text-white/80">Output History</span>
             {outputHistory.length > 0 && (
               <button onClick={() => setOutputHistory([])} className="text-[10px] uppercase tracking-wider font-bold text-white/40 hover:text-white/80 transition-colors px-2 py-1 rounded bg-white/5 hover:bg-white/10">Clear All</button>
             )}
           </div>
           
-          <div className="flex-1 p-6 overflow-auto flex flex-col gap-4">
+          <div className="flex-1 p-6 overflow-auto flex flex-col gap-4 custom-scrollbar">
             {outputHistory.length === 0 ? (
               <div className="flex flex-col items-center justify-center mt-12 gap-4">
                 <p className="text-white/30 text-sm font-mono text-center">Waiting for code to run... ✨</p>
-                <button onClick={() => setCurrentView("quests")} className="px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-500/10 to-cyan-500/10 border border-white/10 text-white/70 hover:text-white hover:border-white/30 transition-all text-sm font-medium flex items-center gap-2">
+                <button onClick={navigateToQuests} className="px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-500/10 to-cyan-500/10 border border-white/10 text-white/70 hover:text-white hover:border-white/30 transition-all text-sm font-medium flex items-center gap-2">
                   Or try a Daily Quest 🎯
                 </button>
               </div>
             ) : (
               outputHistory.map((msg, index) => (
-                <div key={msg.id} className={`p-4 rounded-2xl border ${index === outputHistory.length - 1 ? 'bg-white/10 border-white/20 shadow-lg' : 'bg-white/5 border-white/5 opacity-60'}`}>
+                <div key={msg.id} className={`p-4 rounded-2xl border transition-all duration-300 ${index === outputHistory.length - 1 ? 'bg-white/10 border-white/20 shadow-lg' : 'bg-white/5 border-white/5 opacity-60'}`}>
                   <pre className="text-white/80 font-mono text-sm whitespace-pre-wrap font-sans">{msg.text}</pre>
                 </div>
               ))
             )}
           </div>
+
+          {/* CHATBOT FEATURE: ASK FOR HINT */}
+          {currentView === "playground" && activeQuest && (
+            <div className="p-4 border-t border-white/10 bg-white/[0.02] shrink-0 flex items-center gap-3">
+              <input 
+                type="text" 
+                value={hintQuery}
+                onChange={(e) => setHintQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAskHint()}
+                placeholder="Ask Pyaara for a hint... 😼"
+                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white text-sm outline-none focus:border-fuchsia-400 transition-colors"
+              />
+              <button onClick={handleAskHint} className="px-5 py-2 bg-fuchsia-600/80 hover:bg-fuchsia-500 text-white font-bold text-sm rounded-xl transition-colors">
+                Ask
+              </button>
+            </div>
+          )}
         </section>
 
       </div>
