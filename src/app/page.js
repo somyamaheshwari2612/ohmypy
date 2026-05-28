@@ -306,18 +306,17 @@ export default function Home() {
     if (!worker) return;
     const messageId = Date.now();
     
-    // Declare performance event handler prior to asynchronous timer instantiation
     const handleWorkerResponse = async (e) => {
       if (e.data.id === messageId) {
         if (e.data.status === "WAITING_FOR_INPUT") {
-          clearTimeout(timeoutId); // Pause loop trap logic while awaiting CLI entry
+          clearTimeout(timeoutId); 
           setIsWaitingForInput(true);
           addOutput("⚠️ Python is waiting for input! Provide a value in the command field below.");
           return;
         }
 
         if (e.data.status === "COMPLETE") {
-          clearTimeout(timeoutId); // Execution stack completed smoothly; disarm the safety hook
+          clearTimeout(timeoutId); 
           worker.removeEventListener("message", handleWorkerResponse);
           const result = e.data;
 
@@ -401,10 +400,18 @@ export default function Home() {
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-obsidian flex flex-col p-4 md:p-6 gap-4">
       
+      {/* ADD pointer-events-none SO THESE DONT BLOCK TAPS ON MOBILE */}
       <div className="absolute inset-0 bg-grid-pattern z-0 pointer-events-none" />
-      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-fuchsia-600/20 blur-[120px] rounded-full animate-pulse-slow z-0 pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-500/20 blur-[120px] rounded-full animate-pulse-slow z-0 pointer-events-none" style={{ animationDelay: '3s' }} />
-      <div className="absolute top-[30%] left-[30%] w-[40vw] h-[40vw] bg-violet-600/15 blur-[150px] rounded-full animate-pulse-slow z-0 pointer-events-none" style={{ animationDelay: '6s' }} />
+      
+      {/* 1. Fuchsia Top Left (Optimized for Mobile & Older GPUs) */}
+      <div className="absolute top-[-10%] left-[-10%] w-[300px] h-[300px] md:w-[50vw] md:h-[50vw] bg-fuchsia-600/30 md:bg-fuchsia-600/20 blur-[70px] md:blur-[120px] rounded-full animate-pulse-slow z-0 pointer-events-none" />
+      
+      {/* 2. Cyan Bottom Right (Optimized for Mobile & Older GPUs) */}
+      <div className="absolute bottom-[-10%] right-[-10%] w-[350px] h-[350px] md:w-[60vw] md:h-[60vw] bg-cyan-500/30 md:bg-cyan-500/20 blur-[70px] md:blur-[120px] rounded-full animate-pulse-slow z-0 pointer-events-none" style={{ animationDelay: '3s' }} />
+      
+      {/* 3. Violet Center (Optimized for Mobile & Older GPUs) */}
+      <div className="absolute top-[30%] left-[30%] w-[250px] h-[250px] md:w-[40vw] md:h-[40vw] bg-violet-600/25 md:bg-violet-600/15 blur-[70px] md:blur-[150px] rounded-full animate-pulse-slow z-0 pointer-events-none" style={{ animationDelay: '6s' }} />
+      
       <InteractiveBackground />
 
       {/* ACHIEVEMENT POPUP WITH DYNAMIC RARITY GLOW */}
