@@ -11,6 +11,7 @@ import { saveQuestSubmission, recordMistake, updateAndGetStreak, getCompletedQue
 import { checkAndUnlockMoments } from "@/utils/moments";
 import { Analytics } from "@vercel/analytics/next"
 import DocsDashboard from "@/components/DocsDashboard";
+
 export default function Home() {
   const DEFAULT_CODE = 'print("Welcome to OhMyPy! ✨")\n\nname = "Coder"\nprint(f"Welcome to your safe space, {name}!")';
   const [code, setCode] = useState(DEFAULT_CODE);
@@ -19,11 +20,11 @@ export default function Home() {
   const [currentView, setCurrentView] = useState("playground");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeQuest, setActiveQuest] = useState(null);
-  
+  const [playgroundSource, setPlaygroundSource] = useState("quests"); // ADD THIS LINE
   const [isWaitingForInput, setIsWaitingForInput] = useState(false);
   const [livePromptVal, setLivePromptVal] = useState("");
   const sharedBufferRef = useRef(null);
-
+  const [showMobileWarning, setShowMobileWarning] = useState(false);
   const [mcqStatus, setMcqStatus] = useState("idle"); 
   const [selectedOption, setSelectedOption] = useState(null);
   const [achievementPopup, setAchievementPopup] = useState(null);
@@ -121,7 +122,21 @@ export default function Home() {
       }
     }
   }, []);
-
+ 
+  // ==========================================
+  // MOBILE WARNING TIMER
+  // ==========================================
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      // If screen is smaller than 768px (standard mobile/tablet break)
+      if (window.innerWidth < 768) {
+        const timer = setTimeout(() => {
+          setShowMobileWarning(true);
+        }, 60000); // 60,000 ms = 60 seconds
+        return () => clearTimeout(timer); // Cleanup if they leave early
+      }
+    }
+  }, []);
   const handleResetPlayground = () => {
     if (window.confirm("Are you sure you want to clear your scratchpad?")) {
       localStorage.removeItem("ohmypy_playground_cache");
@@ -538,8 +553,11 @@ export default function Home() {
           <div className="h-10 border-b border-white/5 flex items-center justify-between px-4 bg-white/[0.02]">
             <div className="flex items-center gap-2">
               {activeQuest && (
-                <button onClick={navigateToQuests} className="text-[10px] md:text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors bg-white/5 px-2 py-1 rounded">
-                  ← <span className="hidden sm:inline">Back to Quests</span><span className="sm:hidden">Back</span>
+                <button 
+                  onClick={() => playgroundSource === "docs" ? navigateToDocs() : navigateToQuests()} 
+                  className="text-[10px] md:text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors bg-white/5 px-2 py-1 rounded"
+                >
+                  ← <span className="hidden sm:inline">{playgroundSource === "docs" ? "Back to Curriculum" : "Back to Quests"}</span><span className="sm:hidden">Back</span>
                 </button>
               )}
               <span className="text-xs font-mono text-white/40 flex items-center gap-3">
@@ -602,7 +620,12 @@ export default function Home() {
                         <div className="p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center shadow-lg">
                           <h3 className="text-xl font-bold text-emerald-400 mb-3">🎉 Nailed it!</h3>
                           <p className="text-emerald-100/90 text-sm mb-6 leading-relaxed">{activeQuest.explanation}</p>
-                          <button onClick={navigateToQuests} className="px-6 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl transition-all text-sm">Back to Quests 🎯</button>
+                          <button 
+                            onClick={() => playgroundSource === "docs" ? navigateToDocs() : navigateToQuests()} 
+                            className="px-6 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl transition-all text-sm"
+                          >
+                            {playgroundSource === "docs" ? "Back to Curriculum 📖" : "Back to Quests 🎯"}
+                          </button>
                         </div>
                       )}
 
@@ -643,11 +666,20 @@ export default function Home() {
                 setCode(quest.startingCode);
                 setMcqStatus("idle");
                 setOutputHistory([]);
+                setPlaygroundSource("quests"); // <-- ADD THIS
                 setCurrentView("playground");
                 addOutput(`Quest Loaded: ${quest.title}`);
               }} />
               ) : currentView === "docs" ? (
-              <DocsDashboard /> // NEW COMPONENT RENDER
+              <DocsDashboard onStartPractice={(practiceQuest) => {
+                setActiveQuest(practiceQuest);
+                setCode(practiceQuest.startingCode);
+                setMcqStatus("idle");
+                setOutputHistory([]);
+                setPlaygroundSource("docs"); // <-- ADD THIS
+                setCurrentView("playground");
+                addOutput(`Mini Practice Loaded: ${practiceQuest.title}`);
+              }} />// NEW COMPONENT RENDER
             ) : currentView === "moments" ? (
               <MomentsDashboard />
             ) : (
@@ -701,6 +733,47 @@ export default function Home() {
         </section>
         <Analytics mode="production" />
       </div>
+      {/* 📱 60-SECOND MOBILE WARNING POPUP */}
+      {showMobileWarning && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-fuchsia-950/90 backdrop-blur-xl border border-fuchsia-500/50 p-4 px-5 rounded-2xl shadow-2xl flex items-start gap-4 w-[90vw] max-w-sm animate-slide-up">
+          <div className="text-2xl drop-shadow-md animate-bounce">💻</div>
+          <div className="flex-1">
+            <h4 className="text-fuchsia-300 font-bold text-sm tracking-wide mb-1">Pro Tip!</h4>
+            <p className="text-fuchsia-100/80 text-xs leading-relaxed">
+              OhMyPy works on your phone, but for the ultimate coding experience, try opening this on your Laptop or PC!
+            </p>
+          </div>
+          <button onClick={() => setShowMobileWarning(false)} className="text-fuchsia-500/50 hover:text-fuchsia-300 transition-colors">✕</button>
+        </div>
+      )}
+
+      {/* ✨ CUBE ANIMATED SIGNATURE FOOTER */}
+      <div className="fixed bottom-2 right-4 md:right-6 z-50 flex items-center gap-1.5 text-[10px] lg:text-xs font-mono text-white/100 opacity-80 hover:opacity-100 transition-opacity duration-300">
+        <span>Made with broken code & big dreams</span>
+        <div className="h-[14px] md:h-[16px] overflow-hidden relative w-[45px]">
+          <div className="animate-cube-flip flex flex-col text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 font-bold">
+            <span className="h-[14px] md:h-[16px] flex items-center">Somya</span>
+            <span className="h-[14px] md:h-[16px] flex items-center">Suha</span>
+            <span className="h-[14px] md:h-[16px] flex items-center">SaMi</span>
+            <span className="h-[14px] md:h-[16px] flex items-center">SM</span>
+            <span className="h-[14px] md:h-[16px] flex items-center">Somya</span> {/* Duplicate to make the loop seamless! */}
+          </div>
+        </div>
+      </div>
+
+      {/* INLINE CSS FOR THE CUBE ANIMATION */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes cube-flip {
+          0%, 20% { transform: translateY(0); }
+          25%, 45% { transform: translateY(calc(-100% / 5)); }
+          50%, 70% { transform: translateY(calc(-200% / 5)); }
+          75%, 95% { transform: translateY(calc(-300% / 5)); }
+          100% { transform: translateY(calc(-400% / 5)); }
+        }
+        .animate-cube-flip {
+          animation: cube-flip 12s infinite cubic-bezier(0.4, 0, 0.2, 1);
+        }
+      `}} />
     </main>
   );
 }

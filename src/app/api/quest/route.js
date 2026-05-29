@@ -14,7 +14,7 @@ You MUST respond with a raw, valid JSON object.
 If type is "blank-canvas" or "fix-the-bug":
 {
   "id": "generated_xyz",
-  "type": "blank-canvas" OR "fix-the-bug",
+  "type": "blank-canvas",
   "title": "Catchy Title",
   "difficulty": "Beginner",
   "isVerified": false,
@@ -36,17 +36,17 @@ If type is "predict-output":
   "options": ["10", "15", "Error", "None"],
   "correctOption": "15",
   "explanation": "Why this is the answer.",
-  "expectedOutput": "15\\n",
+  "expectedOutput": "15",
   "villainTheme": "Concept"
 }
 
 CRITICAL RULES:
 1. Return ONLY the JSON object. No markdown, no backticks.
-2. The expectedOutput MUST be exact.
-3. ABSOLUTELY NO cryptography, ciphers, recursion, random chance, or complex math. 
-4. DO NOT use words like "sometimes", "randomly", or "malfunction". Keep scenarios strictly linear and 100% predictable.
-5. The objective MUST clearly state the exact goal and provide an explicit example of the final output.
-6. NO HIDDEN FORMATTING: If the expectedOutput requires a specific string format (like adding a "$" or "kg"), you MUST explicitly state that in the objective. Otherwise, keep expectedOutput as raw numbers or basic strings.`;
+2. EXACT OUTPUT: The expectedOutput MUST be the exact, literal string the console will print. Do NOT add hidden characters, extra spaces, or "\\n" line breaks.
+3. NO INPUTS: You are strictly FORBIDDEN from using the \`input()\` command in your generated quests. All variables must be hardcoded in the startingCode so the user only has to write the logic or math.
+4. ABSOLUTELY NO cryptography, ciphers, recursion, random chance, or complex math. 
+5. NO HIDDEN FORMATTING: Keep expectedOutput as raw numbers or basic strings. Do not ask the user to format text like "Answer: 5" unless it is explicitly in the startingCode.`;
+
 export async function POST(req) {
   try {
     const { topic = "random beginner python concept" } = await req.json();
@@ -60,15 +60,13 @@ export async function POST(req) {
         ],
         model: "llama-3.1-8b-instant",
         temperature: 0.8,
-        max_tokens: 300,
+        max_tokens: 400,
       });
 
       const rawContent = chatCompletion.choices[0].message.content.trim();
-      // Clean potential markdown blocks just in case
       const jsonString = rawContent.replace(/```json/g, '').replace(/```/g, '');
       const questData = JSON.parse(jsonString);
       
-      // Ensure the ID is unique
       questData.id = `gen_${Date.now()}`;
       
       return NextResponse.json({ quest: questData });
@@ -78,10 +76,11 @@ export async function POST(req) {
       const model = genAI.getGenerativeModel({ 
         model: "gemini-2.5-flash", 
         systemInstruction: SYSTEM_PROMPT,
-        generationConfig: { responseMimeType: "application/json" } // Gemini JSON mode!
+        generationConfig: { responseMimeType: "application/json" }
       });
       const result = await model.generateContent(userMessage);
       const response = await result.response;
+      
       const questData = JSON.parse(response.text());
       questData.id = `gen_${Date.now()}`;
 
