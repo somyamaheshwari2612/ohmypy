@@ -749,7 +749,7 @@ export default function Home() {
 
       {/* ✨ CUBE ANIMATED SIGNATURE FOOTER */}
       <div className="fixed bottom-2 right-4 md:right-6 z-50 flex items-center gap-1.5 text-[10px] lg:text-xs font-mono text-white/100 opacity-80 hover:opacity-100 transition-opacity duration-300">
-        <span>Made with broken code & big dreams</span>
+        <span>Made with broken code & big dreams by</span>
         <div className="h-[14px] md:h-[16px] overflow-hidden relative w-[45px]">
           <div className="animate-cube-flip flex flex-col text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 font-bold">
             <span className="h-[14px] md:h-[16px] flex items-center">Somya</span>
