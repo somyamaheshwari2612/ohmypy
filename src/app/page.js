@@ -448,7 +448,18 @@ export default function Home() {
           <button onClick={navigateToQuests} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "quests" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🎯 Daily Quests</button>
           <button onClick={navigateToMoments} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "moments" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🏆 OhMyPy Moments</button>
           <button onClick={navigateToSettings} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "settings" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>⚙️ Settings</button>
-          
+          {/* ADD THIS MOBILE-ONLY MODE SELECTOR */}
+          <div className="lg:hidden mt-4 px-4 flex flex-col gap-2">
+            <span className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Pyaara's Mood</span>
+            <select value={mode} onChange={(e) => setMode(e.target.value)} className="appearance-none bg-white/5 hover:bg-white/10 transition-colors border border-white/10 text-white text-sm font-medium py-2 px-3 rounded-xl outline-none focus:border-fuchsia-500/50 cursor-pointer w-full">
+              <option value="teacher" className="bg-[#0B0914] text-white">👨‍🏫 Teacher</option>
+              <option value="chill" className="bg-[#0B0914] text-white">😎 Chill</option>
+              <option value="funny" className="bg-[#0B0914] text-white">😂 Funny</option>
+              <option value="savage" className="bg-[#0B0914] text-white">🔥 Savage</option>
+              <option value="anime" className="bg-[#0B0914] text-white">🌸 Anime Senpai</option>
+              <option value="mentor" className="bg-[#0B0914] text-white">🧙‍♂️ Mentor</option>
+            </select>
+          </div>
           <div className="mt-auto pt-6 border-t border-white/5 flex flex-col items-center justify-center gap-1 opacity-50 hover:opacity-100 transition-opacity">
             <span className="text-[9px] uppercase tracking-widest text-white/50 font-bold">Powered by</span>
             <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400">Pyaara 😼</span>
@@ -516,8 +527,8 @@ export default function Home() {
           <div className="h-10 border-b border-white/5 flex items-center justify-between px-4 bg-white/[0.02]">
             <div className="flex items-center gap-2">
               {activeQuest && (
-                <button onClick={navigateToQuests} className="text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors bg-white/5 px-2 py-0.5 rounded">
-                  ← Back to Quests
+                <button onClick={navigateToQuests} className="text-[10px] md:text-xs text-white/50 hover:text-white flex items-center gap-1 transition-colors bg-white/5 px-2 py-1 rounded">
+                  ← <span className="hidden sm:inline">Back to Quests</span><span className="sm:hidden">Back</span>
                 </button>
               )}
               <span className="text-xs font-mono text-white/40 flex items-center gap-3">
@@ -532,8 +543,8 @@ export default function Home() {
             </div>
             
             {(currentView === "playground" && activeQuest) && (
-              <button onClick={navigateToPlayground} className="text-[10px] uppercase tracking-wider font-bold text-red-400/60 hover:text-red-400 transition-colors px-2 py-1 rounded bg-white/5 hover:bg-white/10">
-                Exit to Normal Editor
+              <button onClick={navigateToPlayground} className="text-[9px] md:text-[10px] uppercase tracking-wider font-bold text-red-400/60 hover:text-red-400 transition-colors px-2 py-1 rounded bg-white/5 hover:bg-white/10 shrink-0">
+                Exit <span className="hidden sm:inline">to Normal Editor</span>
               </button>
             )}
           </div>
@@ -594,7 +605,7 @@ export default function Home() {
                     </div>
                   ) : (
                     <>
-                      <div className="flex-1 w-full relative">
+                      <div className="flex-1 w-full relative min-h-[350px] shrink-0">
                         <CodeEditor value={code} onChange={(newCode) => setCode(newCode || "")} fontSize={editorFontSize} />
                       </div>
                       
