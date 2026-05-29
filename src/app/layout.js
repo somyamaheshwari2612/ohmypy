@@ -1,6 +1,6 @@
 import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-
+import { GoogleAnalytics } from '@next/third-parties/google';
 // The funky, elegant heading font
 const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"],
@@ -24,6 +24,8 @@ export default function RootLayout({ children }) {
       <body className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} antialiased`}>
         {children}
       </body>
+      {/* Google Analytics Injection */}
+      <GoogleAnalytics gaId="G-CK235284PG" />
     </html>
   );
 }
