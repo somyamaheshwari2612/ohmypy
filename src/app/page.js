@@ -10,7 +10,7 @@ import { usePyodide } from "@/hooks/usePyodide";
 import { saveQuestSubmission, recordMistake, updateAndGetStreak, getCompletedQuests, getXPData, addXP } from "@/utils/memory";
 import { checkAndUnlockMoments } from "@/utils/moments";
 import { Analytics } from "@vercel/analytics/next"
-
+import DocsDashboard from "@/components/DocsDashboard";
 export default function Home() {
   const DEFAULT_CODE = 'print("Welcome to OhMyPy! ✨")\n\nname = "Coder"\nprint(f"Welcome to your safe space, {name}!")';
   const [code, setCode] = useState(DEFAULT_CODE);
@@ -83,6 +83,16 @@ export default function Home() {
       setCode(localStorage.getItem("ohmypy_playground_cache") || DEFAULT_CODE);
     }
     setCurrentView("settings");
+    setIsSidebarOpen(false);
+  };
+
+  const navigateToDocs = () => {
+    if (activeQuest) {
+      setActiveQuest(null);
+      resetPlaygroundState();
+      setCode(localStorage.getItem("ohmypy_playground_cache") || DEFAULT_CODE);
+    }
+    setCurrentView("docs");
     setIsSidebarOpen(false);
   };
 
@@ -446,6 +456,7 @@ export default function Home() {
         <nav className="flex flex-col gap-2 h-full">
           <button onClick={navigateToPlayground} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "playground" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>💻 Coding Playground</button>
           <button onClick={navigateToQuests} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "quests" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🎯 Daily Quests</button>
+         <button onClick={navigateToDocs} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "docs" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>📖 How To Not Anger Python</button>
           <button onClick={navigateToMoments} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "moments" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>🏆 OhMyPy Moments</button>
           <button onClick={navigateToSettings} className={`text-left px-4 py-3 rounded-xl transition-colors ${currentView === "settings" ? "bg-white/10 text-white font-bold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>⚙️ Settings</button>
           {/* ADD THIS MOBILE-ONLY MODE SELECTOR */}
@@ -532,8 +543,8 @@ export default function Home() {
                 </button>
               )}
               <span className="text-xs font-mono text-white/40 flex items-center gap-3">
-                {currentView === "playground" ? (activeQuest ? `quest_${activeQuest.id}.py` : "main.py") : currentView === "quests" ? "quest_board.py" : currentView === "moments" ? "trophy_room.py" : "settings.py"}
-                
+                {currentView === "playground" ? (activeQuest ? `quest_${activeQuest.id}.py` : "main.py") : currentView === "quests" ? "quest_board.py" : currentView === "docs" ? "survival_guide.py" : currentView === "moments" ? "trophy_room.py" : "settings.py"}
+
                 {(currentView === "playground" && !activeQuest) && (
                   <button onClick={handleResetPlayground} title="Reset Playground" className="text-white/20 hover:text-red-400 transition-colors p-1 rounded hover:bg-white/5">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
@@ -635,6 +646,8 @@ export default function Home() {
                 setCurrentView("playground");
                 addOutput(`Quest Loaded: ${quest.title}`);
               }} />
+              ) : currentView === "docs" ? (
+              <DocsDashboard /> // NEW COMPONENT RENDER
             ) : currentView === "moments" ? (
               <MomentsDashboard />
             ) : (
