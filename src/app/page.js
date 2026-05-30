@@ -31,6 +31,7 @@ export default function Home() {
   const [editorFontSize, setEditorFontSize] = useState(14);
   const [streak, setStreak] = useState(0); 
   const [xpData, setXpData] = useState({ xp: 0, level: 1 });
+  const [hasSeenModes, setHasSeenModes] = useState(true); // Default true to avoid hydration mismatch
 
   // CHATBOT STATE
   const [hintQuery, setHintQuery] = useState("");
@@ -110,8 +111,25 @@ export default function Home() {
 
       setStreak(updateAndGetStreak());
       setXpData(getXPData());
+
+      // NEW: Check if they've interacted with the mode selector before
+      const seenModes = localStorage.getItem("ohmypy_has_seen_modes");
+      if (!seenModes) {
+        setHasSeenModes(false);
+      }
+
+      // NEW: Pyaara's First "Hello World" Greeting
+      const hasVisited = localStorage.getItem("ohmypy_has_visited");
+      if (!hasVisited) {
+        setOutputHistory([{
+          id: Date.now(),
+          text: "Hey Coder! ✨ I'm Pyaara, your AI buddy. I'll be helping you squash bugs and learn Python. Right now I'm in 'Teacher' mode, but if you want me to roast your code or act like an Anime protagonist, click the dropdown menu up top! Let's write some code 😎."
+        }]);
+        localStorage.setItem("ohmypy_has_visited", "true");
+      }
     }
   }, []);
+  
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -148,6 +166,13 @@ export default function Home() {
   const handleFontSizeChange = (newSize) => {
     setEditorFontSize(newSize);
     localStorage.setItem("ohmypy_font_size", newSize);
+  };
+  const handleModeChange = (e) => {
+    setMode(e.target.value);
+    if (!hasSeenModes) {
+      setHasSeenModes(true);
+      localStorage.setItem("ohmypy_has_seen_modes", "true");
+    }
   };
 
   // ==========================================
@@ -477,7 +502,13 @@ export default function Home() {
           {/* ADD THIS MOBILE-ONLY MODE SELECTOR */}
           <div className="lg:hidden mt-4 px-4 flex flex-col gap-2">
             <span className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Pyaara's Mood</span>
-            <select value={mode} onChange={(e) => setMode(e.target.value)} className="appearance-none bg-white/5 hover:bg-white/10 transition-colors border border-white/10 text-white text-sm font-medium py-2 px-3 rounded-xl outline-none focus:border-fuchsia-500/50 cursor-pointer w-full">
+            <select 
+              value={mode} 
+              onChange={handleModeChange} 
+              className={`appearance-none bg-white/5 hover:bg-white/10 transition-colors border text-white text-sm font-medium py-2 px-3 rounded-xl outline-none focus:border-fuchsia-500/50 cursor-pointer w-full
+                ${!hasSeenModes ? 'border-fuchsia-400 animate-pulse shadow-[0_0_15px_rgba(217,70,239,0.3)]' : 'border-white/10'}
+              `}
+            >
               <option value="teacher" className="bg-[#0B0914] text-white">👨‍🏫 Teacher</option>
               <option value="chill" className="bg-[#0B0914] text-white">😎 Chill</option>
               <option value="funny" className="bg-[#0B0914] text-white">😂 Funny</option>
@@ -530,14 +561,20 @@ export default function Home() {
           </div>
 
           <div className="relative hidden lg:block">
-            <select value={mode} onChange={(e) => setMode(e.target.value)} className="appearance-none bg-white/10 hover:bg-white/15 transition-colors border border-white/20 text-white text-sm font-medium py-1.5 pl-4 pr-8 rounded-full outline-none focus:ring-2 focus:ring-fuchsia-500/50 cursor-pointer">
-              <option value="teacher" className="bg-[#0B0914] text-white">👨‍🏫 Teacher</option>
-              <option value="chill" className="bg-[#0B0914] text-white">😎 Chill</option>
-              <option value="funny" className="bg-[#0B0914] text-white">😂 Funny</option>
-              <option value="savage" className="bg-[#0B0914] text-white">🔥 Savage</option>
-              <option value="anime" className="bg-[#0B0914] text-white">🌸 Anime Senpai</option>
-              <option value="mentor" className="bg-[#0B0914] text-white">🧙‍♂️ Mentor</option>
-            </select>
+            <select 
+                value={mode} 
+                onChange={handleModeChange} 
+                className={`appearance-none hover:bg-white/15 transition-colors border text-white text-sm font-medium py-1.5 pl-4 pr-8 rounded-full outline-none focus:ring-2 focus:ring-fuchsia-500/50 cursor-pointer
+                  ${!hasSeenModes ? 'bg-fuchsia-900/40 border-fuchsia-400 animate-pulse shadow-[0_0_15px_rgba(217,70,239,0.3)]' : 'bg-white/10 border-white/20'}
+                `}
+              >
+                <option value="teacher" className="bg-[#0B0914] text-white">👨‍🏫 Teacher</option>
+                <option value="chill" className="bg-[#0B0914] text-white">😎 Chill</option>
+                <option value="funny" className="bg-[#0B0914] text-white">😂 Funny</option>
+                <option value="savage" className="bg-[#0B0914] text-white">🔥 Savage</option>
+                <option value="anime" className="bg-[#0B0914] text-white">🌸 Anime Senpai</option>
+                <option value="mentor" className="bg-[#0B0914] text-white">🧙‍♂️ Mentor</option>
+              </select>
             <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white/50 text-xs">▼</div>
           </div>
 
