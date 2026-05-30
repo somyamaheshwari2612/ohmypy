@@ -32,7 +32,7 @@ export default function Home() {
   const [streak, setStreak] = useState(0); 
   const [xpData, setXpData] = useState({ xp: 0, level: 1 });
   const [hasSeenModes, setHasSeenModes] = useState(true); // Default true to avoid hydration mismatch
-
+  const [showAboutModal, setShowAboutModal] = useState(false);
   // CHATBOT STATE
   const [hintQuery, setHintQuery] = useState("");
 
@@ -530,10 +530,17 @@ export default function Home() {
           <button onClick={() => setIsSidebarOpen(true)} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-white/70 hover:text-white">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           </button>
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500/30 to-cyan-500/30 border border-white/20 flex items-center justify-center">
-            <span className="font-mono text-sm font-bold text-white">{"{ }"}</span>
+          {/* CLICKABLE LOGO WRAPPER */}
+          <div 
+            className="flex items-center gap-3 cursor-pointer group"
+            onClick={() => setShowAboutModal(true)}
+            title="About OhMyPy"
+          >
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500/30 to-cyan-500/30 border border-white/20 flex items-center justify-center group-hover:border-fuchsia-400 group-hover:shadow-[0_0_15px_rgba(217,70,239,0.3)] transition-all">
+              <span className="font-mono text-sm font-bold text-white">{"{ }"}</span>
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-white hidden sm:block group-hover:text-fuchsia-300 transition-colors">OhMyPy</h1>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-white hidden sm:block">OhMyPy</h1>
         </div>
 
         <div className="hidden lg:flex flex-1 justify-center min-w-0">
@@ -811,6 +818,60 @@ export default function Home() {
           animation: cube-flip 12s infinite cubic-bezier(0.4, 0, 0.2, 1);
         }
       `}} />
+      {/* ✨ ABOUT OHMYPY MODAL */}
+      {showAboutModal && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center px-4">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={() => setShowAboutModal(false)} />
+          
+          {/* Modal Box */}
+          <div className="relative w-full max-w-2xl bg-black/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 md:p-10 shadow-2xl flex flex-col gap-6 animate-slide-up overflow-y-auto max-h-[85vh] custom-scrollbar">
+            
+            <button 
+              onClick={() => setShowAboutModal(false)} 
+              className="absolute top-6 right-6 text-white/40 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+
+            <div className="flex flex-col gap-2">
+              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 tracking-tight">OhMyPy</h2>
+              <p className="text-white/70 font-mono text-sm">A gamified, empathetic safe space to learn Python.</p>
+            </div>
+
+            <div className="flex flex-col gap-6 mt-4">
+              <section>
+                <h3 className="text-fuchsia-300 font-bold uppercase tracking-widest text-xs mb-2">The Spark</h3>
+                <p className="text-white/80 leading-relaxed text-sm md:text-base">
+                  Watching my younger sister navigate her first code editor was an eye-opener. The computer didn't gently correct her—it threw a wall of terrifying red text at her just for missing a single quote. I realized how hostile coding feels to a beginner. I wanted to build a space where making a mistake didn't feel like a punishment.
+                </p>
+              </section>
+
+              <section>
+                <h3 className="text-cyan-300 font-bold uppercase tracking-widest text-xs mb-2">The Vibe</h3>
+                <p className="text-white/80 leading-relaxed text-sm md:text-base">
+                  I chose approachability over academic perfection. OhMyPy is built so bugs don't feel like failures, but just a chat with a quirky friend. That's why I built Pyaara: an AI buddy who explains errors using analogies, not jargon, and switches from 'Teacher' to 'Anime Senpai' to keep your sanity intact.
+                </p>
+              </section>
+
+              <section>
+                <h3 className="text-amber-300 font-bold uppercase tracking-widest text-xs mb-2">The Tribe</h3>
+                <p className="text-white/80 leading-relaxed text-sm md:text-base">
+                  This is for the discouraged beginners. The ones who got hit by a <code className="bg-white/10 text-amber-200 px-1.5 py-0.5 rounded font-mono text-xs">SyntaxError</code>, felt they weren't "smart enough," and closed their laptops. You don't need to be a genius to code. You just need the right companion to untangle the logic and laugh at the bugs.
+                </p>
+              </section>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-white/10 flex flex-col items-center text-center gap-3">
+              <p className="text-white/60 italic text-sm">"Dream of a better space, then write the code to make it your reality."</p>
+              <p className="text-[10px] md:text-xs font-mono text-white/50 uppercase tracking-widest mt-2">
+                Made with broken code & big dreams by <span className="text-fuchsia-400 font-bold">Somya</span>.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      )}
     </main>
   );
 }
