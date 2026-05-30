@@ -541,6 +541,150 @@ export const CHALLENGES = [
 
     successMessage:
       "The Multiplication Machine is now under your control 😭⚙️"
+  },
+  // =========================================
+  // COLLECTIONS UNIVERSE (LISTS)
+  // =========================================
+
+  {
+    id: "lists_001",
+    type: "predict-output",
+    title: "The Zero Index Trap",
+    difficulty: "beginner",
+    estimatedTime: "2 min",
+    xpReward: 20,
+    isVerified: true,
+    learningConcept: "list_indexing",
+    villainTheme: "The Index Goblin",
+    tags: ["lists", "indexing", "beginner"],
+    objective: "What will this code print?",
+    startingCode: "potions = ['health', 'mana', 'stamina']\nprint(potions[1])",
+    options: [
+      "health",
+      "mana",
+      "stamina",
+      "Error"
+    ],
+    correctOption: "mana",
+    explanation: "Python starts counting from 0! So index 0 is 'health', and index 1 is 'mana'. The Index Goblin tricks everyone with this 😭",
+    expectedOutput: "mana\n",
+    hints: [
+      "Computers don't start counting at 1.",
+      "0 is the first item, 1 is the second item."
+    ],
+    commonMistakes: [
+      "assuming_one_based_indexing"
+    ],
+    successMessage: "You dodged the Zero Index Trap like a pro ✨"
+  },
+
+  {
+    id: "lists_002",
+    type: "blank-canvas",
+    title: "Expanding the Potion Bag",
+    difficulty: "beginner",
+    estimatedTime: "3 min",
+    xpReward: 25,
+    isVerified: true,
+    learningConcept: "list_append",
+    villainTheme: "Inventory Manager",
+    tags: ["lists", "methods", "append"],
+    objective: "You have a list of items. Use the .append() method to add 'potion' to the end of the bag, then print the bag.",
+    startingCode: "bag = ['sword', 'shield']\n# Add 'potion' here\n\n# Print the bag\n",
+    expectedOutput: "['sword', 'shield', 'potion']\n",
+    hints: [
+      "Use the magic word .append() attached to your list.",
+      "Don't forget to print the variable 'bag' at the end!"
+    ],
+    commonMistakes: [
+      "using_plus_operator_wrong",
+      "forgetting_to_print",
+      "capitalization_mismatch"
+    ],
+    successMessage: "Inventory updated! You are ready for battle ⚔️"
+  },
+
+  {
+    id: "lists_003",
+    type: "fix-the-bug",
+    title: "The Roll Call Chaos",
+    difficulty: "intermediate",
+    estimatedTime: "4 min",
+    xpReward: 35,
+    isVerified: true,
+    learningConcept: "for_loops_with_lists",
+    villainTheme: "Classroom Chaos",
+    tags: ["lists", "loops", "iteration"],
+    objective: "Fix the loop syntax so it correctly prints every ninja in the list one by one.",
+    startingCode: "ninjas = ['Naruto', 'Sasuke', 'Sakura']\nfor ninja ninjas:\n    print(ninja)",
+    expectedOutput: "Naruto\nSasuke\nSakura\n",
+    hints: [
+      "A 'for' loop needs the magic word 'in'.",
+      "Read it like plain English: for every ninja IN the list of ninjas."
+    ],
+    commonMistakes: [
+      "missing_in_keyword",
+      "missing_colon",
+      "wrong_indentation"
+    ],
+    successMessage: "The squad is finally assembled 🌸✨"
+  },
+
+  // =========================================
+  // FUNCTION SORCERY
+  // =========================================
+
+  {
+    id: "funcs_001",
+    type: "blank-canvas",
+    title: "Your First Spell Recipe",
+    difficulty: "intermediate",
+    estimatedTime: "5 min",
+    xpReward: 40,
+    isVerified: true,
+    learningConcept: "defining_functions",
+    villainTheme: "Spellbook Syntax",
+    tags: ["functions", "def", "intermediate"],
+    objective: "Create a function (spell) called 'greet' that prints exactly: 'Hello, traveler!'\n\nThen, don't forget to actually call (use) the function at the bottom!",
+    startingCode: "# Define your spell here using 'def'\n\n\n# Call your spell below\n",
+    expectedOutput: "Hello, traveler!\n",
+    hints: [
+      "Use the 'def' keyword to start making a function.",
+      "Don't forget the parentheses () and colon :",
+      "Just defining it doesn't run it. You have to type greet() at the bottom to cast it."
+    ],
+    commonMistakes: [
+      "forgetting_to_call_function",
+      "missing_colon",
+      "wrong_indentation"
+    ],
+    successMessage: "You are officially a Python Sorcerer 🧙‍♂️✨"
+  },
+
+  {
+    id: "funcs_002",
+    type: "fix-the-bug",
+    title: "The Missing Portal Key",
+    difficulty: "intermediate",
+    estimatedTime: "4 min",
+    xpReward: 45,
+    isVerified: true,
+    learningConcept: "function_parameters",
+    villainTheme: "Portal Master",
+    tags: ["functions", "parameters", "arguments"],
+    objective: "This function is supposed to say hello to whoever is passed into it. But the Portal Master locked it! Fix the code so it prints: Hello Coder",
+    startingCode: "def say_hello():\n    print('Hello ' + name)\n\nsay_hello('Coder')",
+    expectedOutput: "Hello Coder\n",
+    hints: [
+      "The function 'say_hello' is being handed the string 'Coder', but it has no parameter (variable) in its parentheses to catch it!",
+      "Put 'name' inside the parentheses of the def statement."
+    ],
+    commonMistakes: [
+      "missing_parameter",
+      "changing_function_call_instead",
+      "typo_in_variable_name"
+    ],
+    successMessage: "The Portal Master bows to your logic 😼🚪"
   }
 
 ];
