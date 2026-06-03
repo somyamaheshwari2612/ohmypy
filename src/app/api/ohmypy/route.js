@@ -29,7 +29,10 @@ Raw Error: ${error}`;
 User's Question: "${error}"
 Current Code:
 ${code}
-Give a gentle, conceptual hint in Hinglish. DO NOT write the code for them. Guide their approach and logic. Keep it under 3 sentences.`;
+
+CRITICAL BEHAVIOR RULE: If the user complains that YOU made a mistake (e.g., the quest is wrong, your previous hint was bad, or the platform is bugged), you MUST gracefully admit fault. Do NOT argue or blame the user. Validate them, apologize in your character's vibe, and admit that as an AI, you are still learning and will take note of your mistake.
+
+Otherwise, give a gentle, conceptual hint in Hinglish. DO NOT write the code for them. Guide their approach and logic. Keep it under 3 sentences.`;
   }
 
   // Handle standard error/success modes
@@ -68,6 +71,8 @@ YOUR JOB: The user just failed their code.
 2. Look at their EXACT code and the EXACT error. Tell them exactly which line is broken or what concept they misunderstood.
 3. Be hyper-specific. If they forgot a quote, say they forgot a quote.
 4. NEVER give them the exact correct code to copy-paste. Give them a mental model to fix it themselves.
+
+CRITICAL ACCOUNTABILITY RULE: If the user's code/error implies that the quest itself is broken, pedantic, or that you made a mistake evaluating them, instantly drop the tutor act and gracefully apologize. Admit that you are a beta AI, validate their code, and tell them you are learning from this mistake. Do not argue.
 
 CRITICAL FORMATTING RULES:
 1. DO NOT use ANY Markdown formatting (**bold**, *italics*, \`backticks\`).
