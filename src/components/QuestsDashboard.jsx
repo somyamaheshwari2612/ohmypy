@@ -8,6 +8,7 @@ export default function QuestsDashboard({ onStartQuest }) {
   const [completedState, setCompletedState] = useState({});
   const [localQuests, setLocalQuests] = useState(CHALLENGES);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [customTopic, setCustomTopic] = useState("");
   const [activeFilter, setActiveFilter] = useState("All"); // <-- NEW FILTER STATE
 
   const FILTERS = ["All", "Beginner", "Intermediate", "Completed", "AI Generated"];
@@ -26,13 +27,14 @@ export default function QuestsDashboard({ onStartQuest }) {
     }
   }, []);
 
-  const handleGenerateQuest = async () => {
+  const handleGenerateCustomQuest = async () => {
+    if (!customTopic.trim()) return;
     setIsGenerating(true);
     try {
       const res = await fetch("/api/quest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: "loops, strings, or math variables" })
+        body: JSON.stringify({ topic: customTopic.trim() })
       });
       const data = await res.json();
       
@@ -42,6 +44,7 @@ export default function QuestsDashboard({ onStartQuest }) {
         savedGenQuests.unshift(data.quest);
         localStorage.setItem("ohmypy_generated_quests", JSON.stringify(savedGenQuests));
         setActiveFilter("AI Generated"); // Auto-switch to see the new quest
+        setCustomTopic("");
       }
     } catch (error) {
       console.error("Failed to generate quest", error);
@@ -66,15 +69,34 @@ export default function QuestsDashboard({ onStartQuest }) {
       <div className="text-center mt-4 mb-8">
         <h2 className="text-3xl font-bold text-white tracking-tight drop-shadow-md">Daily Quests 🎯</h2>
         <p className="text-white/50 text-sm mt-2 font-mono">Select a challenge to test your Python skills.</p>
+      </div>
+
+      {/* CUSTOM QUEST GENERATOR */}
+      <div className="mb-8 p-6 bg-fuchsia-950/20 border border-fuchsia-500/30 rounded-2xl flex flex-col gap-4">
+        <div className="flex items-center gap-2">
+          <span className="text-xl">✨</span>
+          <h3 className="text-white font-bold text-lg">Ask Pyaara for a Custom Quest</h3>
+        </div>
+        <p className="text-white/60 text-sm">Want to practice something specific? Tell Pyaara what you want to learn.</p>
         
-        <button 
-          onClick={handleGenerateQuest}
-          disabled={isGenerating}
-          className="mt-6 px-6 py-2.5 rounded-full bg-gradient-to-r from-fuchsia-600/20 to-cyan-600/20 hover:from-fuchsia-600/40 hover:to-cyan-600/40 border border-fuchsia-500/30 text-white font-bold text-sm transition-all shadow-[0_0_15px_rgba(217,70,239,0.2)] flex items-center gap-2 mx-auto"
-        >
-          {isGenerating ? "Pyaara is inventing a quest... ✨" : "Generate New Quest 😼"}
-          {!isGenerating && <span className="bg-red-500 text-white text-[9px] uppercase tracking-widest px-2 py-0.5 rounded-full shadow-md">Beta</span>}
-        </button>
+        <div className="flex gap-3 flex-col sm:flex-row">
+          <input 
+            type="text" 
+            value={customTopic}
+            onChange={(e) => setCustomTopic(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleGenerateCustomQuest()}
+            placeholder="e.g., For loops, Math, String slicing..."
+            disabled={isGenerating}
+            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-fuchsia-400 transition-colors disabled:opacity-50"
+          />
+          <button 
+            onClick={handleGenerateCustomQuest} 
+            disabled={isGenerating || !customTopic.trim()}
+            className="px-6 py-2.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-sm rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            {isGenerating ? "Crafting... ⏳" : "Generate"}
+          </button>
+        </div>
       </div>
 
       {/* NEW FILTER UI PILL BAR */}

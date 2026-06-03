@@ -35,6 +35,8 @@ export default function Home() {
   const [showAboutModal, setShowAboutModal] = useState(false);
   // CHATBOT STATE
   const [hintQuery, setHintQuery] = useState("");
+  const [customTopic, setCustomTopic] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const { runCode, isReady, isRunning, pyodideWorker } = usePyodide();
   const lastCheckedCode = useRef("");
@@ -229,7 +231,31 @@ export default function Home() {
       if (!explicitMode) {
         mistakeData = recordMistake(rawMessage);
       }
+      const handleGenerateCustomQuest = async () => {
+    if (!customTopic.trim()) return;
+    setIsGenerating(true);
+    
+    try {
+      // Make sure this matches whatever you named your route! (e.g., /api/quests)
+      const res = await fetch("/api/quest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: customTopic })
+      });
       
+      const data = await res.json();
+      if (data.quest) {
+        onStartQuest(data.quest); // This sends it straight to page.js!
+      } else {
+        alert("Pyaara got confused making that quest. Try a simpler topic!");
+      }
+    } catch (error) {
+      alert("Network error while asking Pyaara.");
+    } finally {
+      setIsGenerating(false);
+      setCustomTopic(""); // Reset input
+    }
+  };
       const aiResponse = await fetch("/api/ohmypy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -408,9 +434,13 @@ export default function Home() {
                 addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
                 
               } else {
-                const mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
-                await askOhMyPyForHelp(code, mismatchError, activeQuest);
-              }
+              // NEW: Show the user exactly what their code produced first
+              addOutput(`> Your Output:\n${actualOutput || "[Nothing printed]"}`);
+              
+              // THEN trigger Pyaara's mismatch error
+              const mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
+              await askOhMyPyForHelp(code, mismatchError, activeQuest);
+            }
             }
           } else {
             if (result.error && result.error.trim() !== "") {
@@ -705,6 +735,7 @@ export default function Home() {
                 </div>
               </>
             ) : currentView === "quests" ? (
+              
               <QuestsDashboard onStartQuest={(quest) => {
                 setActiveQuest(quest);
                 setCode(quest.startingCode);
