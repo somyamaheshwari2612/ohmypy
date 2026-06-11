@@ -345,28 +345,54 @@ export default function Home() {
         if (result.error && result.error.trim() !== "") {
           await askOhMyPyForHelp(code, result.error, activeQuest);
         } else {
-          const actualOutput = (result.output || "").trim();
-          const expectedOutput = (activeQuest.expectedOutput || "").trim();
-          if (actualOutput === expectedOutput) {
-            
-            const isFirstTime = !getCompletedQuests()[activeQuest.id];
-            saveQuestSubmission(activeQuest.id, code);
-            
-            if (isFirstTime) {
-              const xpResult = addXP(activeQuest.xpReward || 10);
-              setXpData({ xp: xpResult.xp, level: xpResult.level });
-              if (xpResult.leveledUp) {
-                setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
-              }
-            }
-            
-            evaluateMoments(); 
-            addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
-            
-          } else {
-            const mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
-            await askOhMyPyForHelp(code, mismatchError, activeQuest);
-          }
+          const actualOutput = (result.results || result.output || "").trim();
+const expectedOutput = (activeQuest.expectedOutput || "").trim();
+
+let isCorrect = false;
+let mismatchError = "";
+
+// ✨ THE FIX: Handle dynamic input quests
+if (expectedOutput === "DYNAMIC") {
+  // Check if their code contains all the required keywords
+  const missingSyntax = (activeQuest.requiredSyntax || []).filter(syntax => !code.includes(syntax));
+  
+  if (missingSyntax.length === 0) {
+    isCorrect = true;
+  } else {
+    isCorrect = false;
+    mismatchError = `LogicError: You are missing required code keywords! Make sure you are using: ${missingSyntax.join(", ")}`;
+  }
+} 
+// Normal strict output checking
+else {
+  if (actualOutput === expectedOutput) {
+    isCorrect = true;
+  } else {
+    isCorrect = false;
+    mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
+  }
+}
+
+if (isCorrect) {
+  // SUCCESS! Run your normal win sequence
+  const isFirstTime = !getCompletedQuests()[activeQuest.id];
+  saveQuestSubmission(activeQuest.id, code);
+  
+  if (isFirstTime) {
+    const xpResult = addXP(activeQuest.xpReward || 10);
+    setXpData({ xp: xpResult.xp, level: xpResult.level });
+    if (xpResult.leveledUp) {
+      setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
+    }
+  }
+  
+  evaluateMoments();
+  addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
+} else {
+  // FAILURE! Wake up Pyaara
+  addOutput(`> Your Output:\n${actualOutput || "[Nothing printed]"}`); // Sanity check for the user
+  await askOhMyPyForHelp(code, mismatchError, activeQuest);
+}
         }
       } else {
         if (result.error && result.error.trim() !== "") {
@@ -415,32 +441,54 @@ export default function Home() {
             if (result.error && result.error.trim() !== "") {
               await askOhMyPyForHelp(code, result.error, activeQuest);
             } else {
-              const actualOutput = (result.results || "").trim();
-              const expectedOutput = (activeQuest.expectedOutput || "").trim();
-              if (actualOutput === expectedOutput) {
-                
-                const isFirstTime = !getCompletedQuests()[activeQuest.id];
-                saveQuestSubmission(activeQuest.id, code);
-                
-                if (isFirstTime) {
-                  const xpResult = addXP(activeQuest.xpReward || 10);
-                  setXpData({ xp: xpResult.xp, level: xpResult.level });
-                  if (xpResult.leveledUp) {
-                    setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
-                  }
-                }
-                
-                evaluateMoments();
-                addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
-                
-              } else {
-              // NEW: Show the user exactly what their code produced first
-              addOutput(`> Your Output:\n${actualOutput || "[Nothing printed]"}`);
-              
-              // THEN trigger Pyaara's mismatch error
-              const mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
-              await askOhMyPyForHelp(code, mismatchError, activeQuest);
-            }
+              const actualOutput = (result.results || result.output || "").trim();
+const expectedOutput = (activeQuest.expectedOutput || "").trim();
+
+let isCorrect = false;
+let mismatchError = "";
+
+// ✨ THE FIX: Handle dynamic input quests
+if (expectedOutput === "DYNAMIC") {
+  // Check if their code contains all the required keywords
+  const missingSyntax = (activeQuest.requiredSyntax || []).filter(syntax => !code.includes(syntax));
+  
+  if (missingSyntax.length === 0) {
+    isCorrect = true;
+  } else {
+    isCorrect = false;
+    mismatchError = `LogicError: You are missing required code keywords! Make sure you are using: ${missingSyntax.join(", ")}`;
+  }
+} 
+// Normal strict output checking
+else {
+  if (actualOutput === expectedOutput) {
+    isCorrect = true;
+  } else {
+    isCorrect = false;
+    mismatchError = `LogicError: Output mismatch.\nExpected: '${expectedOutput}'\nGot: '${actualOutput}'`;
+  }
+}
+
+if (isCorrect) {
+  // SUCCESS! Run your normal win sequence
+  const isFirstTime = !getCompletedQuests()[activeQuest.id];
+  saveQuestSubmission(activeQuest.id, code);
+  
+  if (isFirstTime) {
+    const xpResult = addXP(activeQuest.xpReward || 10);
+    setXpData({ xp: xpResult.xp, level: xpResult.level });
+    if (xpResult.leveledUp) {
+      setAchievementPopup({ icon: "🌟", title: `Level ${xpResult.level} Reached!`, description: "You're getting so much stronger! Pyaara is proud 😭✨" });
+    }
+  }
+  
+  evaluateMoments();
+  addOutput(`🎉 ${activeQuest.successMessage || "Quest Complete! ✨"}`);
+} else {
+  // FAILURE! Wake up Pyaara
+  addOutput(`> Your Output:\n${actualOutput || "[Nothing printed]"}`); // Sanity check for the user
+  await askOhMyPyForHelp(code, mismatchError, activeQuest);
+}
             }
           } else {
             if (result.error && result.error.trim() !== "") {
@@ -806,7 +854,7 @@ export default function Home() {
             </div>
           )}
         </section>
-        <Analytics mode="production" />
+        <Analytics />
       </div>
       {/* 📱 60-SECOND MOBILE WARNING POPUP */}
       {showMobileWarning && (

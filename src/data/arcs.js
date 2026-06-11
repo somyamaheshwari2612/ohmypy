@@ -223,7 +223,8 @@ export const ARC_1_AWAKENING = {
               objective: "Ask the user for their favorite color using input, and store it in a variable called color. (Note: In the playground, a box will pop up asking you to type!)",
               type: "code",
               startingCode: "# Ask for the user's favorite color below\n",
-              expectedOutput: "",
+              expectedOutput: "DYNAMIC", 
+              requiredSyntax: ["color", "input("], 
               xpReward: 10
             }
           ]
@@ -985,7 +986,8 @@ export const ARC_6_REAL_TINY_APPS = {
               objective: "Approach Hint: Create two variables for numbers. Ask the user for an operator (+ or -). Use an if statement to print the result. There is no wrong answer here, just experiment!",
               type: "open-ended",
               startingCode: "# Hint 1: Get inputs and convert them to float()\n# Hint 2: Get the operator using input()\n# Hint 3: Use an if/elif chain to do the math\n",
-              expectedOutput: "*",
+              expectedOutput: "DYNAMIC",
+              requiredSyntax: ["input(", "if", "float("],
               xpReward: 10
             }
           ]
@@ -1012,7 +1014,8 @@ export const ARC_6_REAL_TINY_APPS = {
               objective: "Approach Hint: Create a score variable starting at 0. Ask a trivia question. If they get it right, add 1 to the score. Print the final score at the end!",
               type: "open-ended",
               startingCode: "score = 0\n# Hint 1: Ask a question\n# Hint 2: If answer is correct, score = score + 1\n# Hint 3: Print the final score\n",
-              expectedOutput: "*",
+              expectedOutput: "DYNAMIC",
+              requiredSyntax: ["input(", "score", "+ 1"],
               xpReward: 10
             }
           ]
@@ -1039,7 +1042,8 @@ export const ARC_6_REAL_TINY_APPS = {
               objective: "Approach Hint: Set a total to 0. Use a while True loop. Ask for an amount. If they type 'stop', use break. Otherwise, add it to the total.",
               type: "open-ended",
               startingCode: "total = 0\n# Hint 1: while True:\n# Hint 2: get input\n# Hint 3: if input == 'stop', break\n# Hint 4: else, total = total + float(input)\n",
-              expectedOutput: "*",
+              expectedOutput: "DYNAMIC",
+              requiredSyntax: ["while", "input(", "break"],
               xpReward: 10
             }
           ]
@@ -1066,7 +1070,8 @@ export const ARC_6_REAL_TINY_APPS = {
               objective: "Approach Hint: Ask the user for their favorite emoji. Ask them how many times to repeat it. Print the emoji multiplied by that number. Do not crash the system!",
               type: "open-ended",
               startingCode: "# Hint 1: Get an emoji input\n# Hint 2: Get a number input and convert to int()\n# Hint 3: Print emoji * number\n",
-              expectedOutput: "*",
+              expectedOutput: "DYNAMIC",
+              requiredSyntax: ["input(", "int(", "*"],
               xpReward: 10
             }
           ]
@@ -1093,7 +1098,8 @@ export const ARC_6_REAL_TINY_APPS = {
               objective: "Approach Hint: Create a secret number variable. Create a while loop. Get the user's guess. Give them hints using if/elif. Let them play until they win!",
               type: "open-ended",
               startingCode: "secret_number = 42\n# Hint 1: Create a guess variable set to 0\n# Hint 2: while guess != secret_number:\n# Hint 3: update guess with input()\n# Hint 4: add if/elif for Higher or Lower hints\n",
-              expectedOutput: "*",
+              expectedOutput: "DYNAMIC",
+              requiredSyntax: ["while", "input(", "if"],
               xpReward: 10
             }
           ]
@@ -1105,7 +1111,8 @@ export const ARC_6_REAL_TINY_APPS = {
         objective: "This is your graduation! Combine anything you want. Build an adventure game, a spammer, a calculator, or a daily diary. There is no autograder here, and no expected output. You are simply a developer writing software.",
         type: "open-ended",
         startingCode: "# The canvas is blank.\n# You know how to print, store variables, ask for input, make decisions, and loop.\n# What will you build today?\n",
-        expectedOutput: "*",
+        expectedOutput: "DYNAMIC",
+        requiredSyntax: [],
         xpReward: 100,
         successMessage: "You did it! You have transitioned from learning syntax to actually building software. The sandbox is yours. Welcome to the world of programming! 🌍💻"
       }
