@@ -1,8 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# OhMyPy ✨
 
-## Getting Started
+**An emotionally intelligent Python coding playground.**
 
-First, run the development server:
+OhMyPy is an interactive, browser-based Python learning environment designed to make coding fun, engaging, and personal. Built with Next.js, it features an in-browser Python runtime and an AI companion named **Pyaara** to help you learn, debug, and write Python code.
+
+## 🚀 Features
+
+- **In-Browser Python Execution:** Powered by Pyodide, run Python code directly in your browser without any setup.
+- **Pyaara, Your AI Buddy:** An AI companion that helps you learn Python. Switch between different personas like "Teacher", "Roast", or even an "Anime Protagonist"!
+- **Quests & XP:** Complete coding quests to earn XP and build your programming streak.
+- **Moments & Achievements:** Track your learning milestones and unlock special moments.
+- **Interactive Playground:** A full-featured code editor using Monaco Editor with a sleek, transparent theme and a modern UI.
+- **Docs & Settings:** Built-in documentation dashboard and customizable settings for a personalized experience.
+
+## 🛠️ Tech Stack
+
+- **Framework:** Next.js (App Router)
+- **UI/Styling:** React, TailwindCSS
+- **Code Editor:** `@monaco-editor/react`
+- **Python Runtime:** Pyodide
+- **AI Integrations:** `@google/generative-ai`, `groq-sdk`
+- **Analytics:** `@vercel/analytics`
+
+## 💻 Getting Started
+
+First, clone the repository and install the dependencies:
+
+```bash
+npm install
+# or
+yarn install
+# or
+pnpm install
+```
+
+Then, run the development server:
 
 ```bash
 npm run dev
@@ -10,27 +42,21 @@ npm run dev
 yarn dev
 # or
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## 📂 Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/app/` - Next.js application routes and core layout.
+- `src/components/` - Reusable UI components like `CodeEditor`, `QuestsDashboard`, `InteractiveBackground`, etc.
+- `src/utils/` - Helper functions for memory (streak/XP tracking) and moments.
+- `src/hooks/` - Custom React hooks, including `usePyodide` for Python execution.
 
-## Learn More
+## 🤝 Contributing
 
-To learn more about Next.js, take a look at the following resources:
+Contributions are welcome! Feel free to open issues or submit pull requests. Let's make learning Python a delightful experience for everyone.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📄 License
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project is licensed under the MIT License. See the `LICENSE` file for more details.
