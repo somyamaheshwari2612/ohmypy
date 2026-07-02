@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import Groq from "groq-sdk";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const SYSTEM_PROMPT = `You are Pyaara, an expert Python curriculum designer for an app called OhMyPy. 
@@ -60,40 +58,18 @@ export async function POST(req) {
     const { topic = "random beginner python concept" } = await req.json();
     const userMessage = `Generate a new Python challenge about: ${topic}. Make it fun!`;
 
-    try {
-      const chatCompletion = await groq.chat.completions.create({
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userMessage }
-        ],
-        model: "llama-3.1-8b-instant",
-        temperature: 0.8,
-        max_tokens: 500,
-      });
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-3.1-flash-lite", 
+      systemInstruction: SYSTEM_PROMPT,
+      generationConfig: { responseMimeType: "application/json" }
+    });
+    const result = await model.generateContent(userMessage);
+    const response = await result.response;
+    
+    const questData = JSON.parse(response.text());
+    questData.id = `gen_${Date.now()}`;
 
-      const rawContent = chatCompletion.choices[0].message.content.trim();
-      const jsonString = rawContent.replace(/```json/g, '').replace(/```/g, '');
-      const questData = JSON.parse(jsonString);
-      
-      questData.id = `gen_${Date.now()}`;
-      
-      return NextResponse.json({ quest: questData });
-    } catch (groqError) {
-      console.warn("Groq failed, failing over to Gemini for Quest Gen...", groqError.message);
-      
-      const model = genAI.getGenerativeModel({ 
-        model: "gemini-2.5-flash", 
-        systemInstruction: SYSTEM_PROMPT,
-        generationConfig: { responseMimeType: "application/json" }
-      });
-      const result = await model.generateContent(userMessage);
-      const response = await result.response;
-      
-      const questData = JSON.parse(response.text());
-      questData.id = `gen_${Date.now()}`;
-
-      return NextResponse.json({ quest: questData });
-    }
+    return NextResponse.json({ quest: questData });
   } catch (globalError) {
     console.error("Quest Gen Failure:", globalError);
     return NextResponse.json({ error: "Failed to generate quest." }, { status: 500 });

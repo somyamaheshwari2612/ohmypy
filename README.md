@@ -19,7 +19,7 @@ OhMyPy is an interactive, browser-based Python learning environment designed to 
 - **UI/Styling:** React, TailwindCSS
 - **Code Editor:** `@monaco-editor/react`
 - **Python Runtime:** Pyodide
-- **AI Integrations:** `@google/generative-ai`, `groq-sdk`
+- **AI Integrations:** `@google/generative-ai`
 - **Analytics:** `@vercel/analytics`
 
 ## 💻 Getting Started

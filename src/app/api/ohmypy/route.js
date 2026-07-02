@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import Groq from "groq-sdk";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const PERSONALITIES = {
@@ -93,32 +91,14 @@ export async function POST(req) {
       ? `I successfully completed the quest: ${questContext?.title}!`
       : `My code:\n${code}\n\nThe error/mismatch I got:\n${error}\n\nPlease explain exactly what I did wrong!`;
 
-    try {
-      const chatCompletion = await groq.chat.completions.create({
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userMessage }
-        ],
-        model: "llama-3.1-8b-instant",
-        temperature: 0.7,
-        max_tokens: 500,
-      });
-
-      let text = chatCompletion.choices[0]?.message?.content || "";
-      if (!text.trim()) throw new Error("Groq returned an empty string");
-
-      return NextResponse.json({ provider: "groq", explanation: text });
-    } catch (groqError) {
-      console.warn("Groq failed, failing over to Gemini...", groqError.message);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash", systemInstruction: SYSTEM_PROMPT });
-      const result = await model.generateContent(userMessage);
-      const response = await result.response;
-      
-      let text = response.text() || "";
-      if (!text.trim()) throw new Error("Gemini returned an empty string");
-      
-      return NextResponse.json({ provider: "gemini", explanation: text });
-    }
+    const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite", systemInstruction: SYSTEM_PROMPT });
+    const result = await model.generateContent(userMessage);
+    const response = await result.response;
+    
+    let text = response.text() || "";
+    if (!text.trim()) throw new Error("Gemini returned an empty string");
+    
+    return NextResponse.json({ provider: "gemini", explanation: text });
   } catch (globalError) {
     console.error("AI Engine Failure:", globalError);
     return NextResponse.json({ 
