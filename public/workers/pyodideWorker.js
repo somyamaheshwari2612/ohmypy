@@ -20,9 +20,22 @@ self.onmessage = async (event) => {
 
     if (isCheckOnly) {
       // Safe idle syntax check
-      await pyodide.runPythonAsync(`compile('''${pythonCode.replace(/'''/g, "\\'\\'\\")}''', 'main.py', 'exec')`);
+      await pyodide.runPythonAsync(`compile('''${pythonCode.replace(/'''/g, "\\'\\'\\")}''', '${event.data.filename || 'main.py'}', 'exec')`);
       self.postMessage({ id, isCheckOnly: true, error: null });
       return;
+    }
+
+    // Write any multi-file project files into Pyodide virtual filesystem
+    if (event.data.files && Array.isArray(event.data.files)) {
+      for (const f of event.data.files) {
+        if (f && f.name) {
+          try {
+            pyodide.FS.writeFile(f.name, f.content || "", { encoding: "utf8" });
+          } catch (fsErr) {
+            console.warn("Could not write file to Pyodide FS:", f.name, fsErr);
+          }
+        }
+      }
     }
 
     currentMessageId = id;

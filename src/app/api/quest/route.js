@@ -58,14 +58,14 @@ export async function POST(req) {
     const { topic = "random beginner python concept" } = await req.json();
     const userMessage = `Generate a new Python challenge about: ${topic}. Make it fun!`;
 
-    const model = genAI.getGenerativeModel({ 
-      model: "gemini-3.1-flash-lite", 
+    const model = genAI.getGenerativeModel({
+      model: "gemini-3.5-flash-lite",
       systemInstruction: SYSTEM_PROMPT,
       generationConfig: { responseMimeType: "application/json" }
     });
     const result = await model.generateContent(userMessage);
     const response = await result.response;
-    
+
     const questData = JSON.parse(response.text());
     questData.id = `gen_${Date.now()}`;
 

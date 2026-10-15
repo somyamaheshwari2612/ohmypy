@@ -132,3 +132,15 @@ export function getPasteCount() {
   if (typeof window === "undefined") return 0;
   return parseInt(localStorage.getItem("ohmypy_paste_count") || "0", 10);
 }
+
+// --- EXECUTION RUN TRACKER ---
+export function recordRunEvent() {
+  if (typeof window === "undefined") return;
+  const count = parseInt(localStorage.getItem("ohmypy_run_count") || "0", 10);
+  localStorage.setItem("ohmypy_run_count", count + 1);
+}
+
+export function getRunCount() {
+  if (typeof window === "undefined") return 0;
+  return parseInt(localStorage.getItem("ohmypy_run_count") || "0", 10);
+}

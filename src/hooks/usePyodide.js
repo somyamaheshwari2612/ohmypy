@@ -25,7 +25,7 @@ export function usePyodide() {
     };
   }, []);
 
-  const runCode = (pythonCode, isCheckOnly = false, standardInput = "") => {
+  const runCode = (pythonCode, isCheckOnly = false, standardInput = "", options = {}) => {
     return new Promise((resolve) => {
       if (!workerRef.current) return;
       if (!isCheckOnly) setIsRunning(true);
@@ -53,7 +53,14 @@ export function usePyodide() {
       };
 
       workerRef.current.addEventListener("message", handleMessage);
-      workerRef.current.postMessage({ id: messageId, pythonCode, isCheckOnly, standardInput });
+      workerRef.current.postMessage({
+        id: messageId,
+        pythonCode,
+        isCheckOnly,
+        standardInput,
+        files: options.files || null,
+        filename: options.filename || "main.py"
+      });
     });
   };
 

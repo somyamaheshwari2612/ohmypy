@@ -49,14 +49,14 @@ CRITICAL RESTRAINT RULES:
 4. Do NOT output markdown formatting like bold asterisks.`;
   }
 
-  let memoryInstruction = mistakeContext && mistakeContext.count >= 3 
-    ? `\nCRITICAL MEMORY CONTEXT: The user has made a ${mistakeContext.type} ${mistakeContext.count} times now! Playfully tease them about this recurring "villain arc".` 
+  let memoryInstruction = mistakeContext && mistakeContext.count >= 3
+    ? `\nCRITICAL MEMORY CONTEXT: The user has made a ${mistakeContext.type} ${mistakeContext.count} times now! Playfully tease them about this recurring "villain arc".`
     : "";
 
-  let questInstruction = questContext 
+  let questInstruction = questContext
     ? `\nCRITICAL QUEST CONTEXT: The user is trying to complete "${questContext.title}". 
 Goal: ${questContext.objective}
-Expected Output: ${questContext.expectedOutput}` 
+Expected Output: ${questContext.expectedOutput}`
     : "";
 
   return `You are Pyaara, the emotionally intelligent coding tutor for OhMyPy.
@@ -81,28 +81,28 @@ CRITICAL FORMATTING RULES:
 export async function POST(req) {
   try {
     const { code, error, mode = "teacher", mistakeContext, questContext } = await req.json();
-    
+
     const isSuccess = error === "SUCCESS_CELEBRATION";
     const finalMistakeContext = isSuccess ? null : mistakeContext;
 
     const SYSTEM_PROMPT = generatePrompt(mode, finalMistakeContext, questContext, code, error);
-    
-    const userMessage = isSuccess 
+
+    const userMessage = isSuccess
       ? `I successfully completed the quest: ${questContext?.title}!`
       : `My code:\n${code}\n\nThe error/mismatch I got:\n${error}\n\nPlease explain exactly what I did wrong!`;
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite", systemInstruction: SYSTEM_PROMPT });
+    const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite", systemInstruction: SYSTEM_PROMPT });
     const result = await model.generateContent(userMessage);
     const response = await result.response;
-    
+
     let text = response.text() || "";
     if (!text.trim()) throw new Error("Gemini returned an empty string");
-    
+
     return NextResponse.json({ provider: "gemini", explanation: text });
   } catch (globalError) {
     console.error("AI Engine Failure:", globalError);
-    return NextResponse.json({ 
-      error: `AI Engines are sleeping/overloaded right now 😭 (Rate Limit). Try again in a minute!\nSystem Error: ${globalError.message}` 
+    return NextResponse.json({
+      error: `AI Engines are sleeping/overloaded right now 😭 (Rate Limit). Try again in a minute!\nSystem Error: ${globalError.message}`
     }, { status: 500 });
   }
 }
